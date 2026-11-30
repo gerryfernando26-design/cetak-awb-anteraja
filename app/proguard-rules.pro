@@ -1,1 +1,2 @@
 -keep class android.bluetooth.** { *; }
+-keep class com.google.mlkit.** { *; }

@@ -17,6 +17,9 @@ object LabelRenderer {
     const val LABEL_WIDTH_PX = 576
     const val LABEL_HEIGHT_PX = 736
 
+    // 10mm @ 203 DPI (8 dots/mm) = 80 dots for pre-printed header space
+    const val PREPRINTED_HEADER_10MM_PX = 80f
+
     fun renderLabelBitmap(
         awb: String,
         buyerName: String,
@@ -47,16 +50,16 @@ object LabelRenderer {
         }
 
         val frameTopY = if (leaveSpaceForPrePrintedHeader) {
-            110f
+            PREPRINTED_HEADER_10MM_PX
         } else {
-            val headerTop = 14f
+            val headerTop = 10f
             val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.BLACK
                 style = Paint.Style.STROKE
                 strokeWidth = 6f
                 strokeCap = Paint.Cap.ROUND
             }
-            val oval = RectF(contentLeft, headerTop + 12f, contentLeft + 38f, headerTop + 50f)
+            val oval = RectF(contentLeft, headerTop + 10f, contentLeft + 38f, headerTop + 48f)
             canvas.drawArc(oval, -50f, -290f, false, logoPaint)
 
             val arrowFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -64,9 +67,9 @@ object LabelRenderer {
                 style = Paint.Style.FILL
             }
             val arrowPath = Path().apply {
-                moveTo(contentLeft + 26f, headerTop + 4f)
-                lineTo(contentLeft + 46f, headerTop + 8f)
-                lineTo(contentLeft + 36f, headerTop + 24f)
+                moveTo(contentLeft + 26f, headerTop + 2f)
+                lineTo(contentLeft + 46f, headerTop + 6f)
+                lineTo(contentLeft + 36f, headerTop + 22f)
                 close()
             }
             canvas.drawPath(arrowPath, arrowFill)
@@ -76,7 +79,7 @@ object LabelRenderer {
                 textSize = 28f
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             }
-            canvas.drawText("anteraja", contentLeft + 52f, headerTop + 42f, brandPaint)
+            canvas.drawText("anteraja", contentLeft + 52f, headerTop + 40f, brandPaint)
 
             val phonePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.BLACK
@@ -84,14 +87,14 @@ object LabelRenderer {
                 textAlign = Paint.Align.RIGHT
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             }
-            canvas.drawText("021-5066 3333", contentRight, headerTop + 38f, phonePaint)
-            78f
+            canvas.drawText("021-5066 3333", contentRight, headerTop + 36f, phonePaint)
+            74f
         }
 
         canvas.drawRect(leftX, frameTopY, rightX, bottomY, borderPaint)
 
         val cleanAwb = awb.trim()
-        val barcodeTopY = frameTopY + 16f
+        val barcodeTopY = frameTopY + 14f
         val barcodeHeight = 96
         val maxBarcodeWidth = 350
         val barcodeBitmap = Code128Generator.generateBarcodeBitmap(
@@ -101,7 +104,7 @@ object LabelRenderer {
         )
         canvas.drawBitmap(barcodeBitmap, contentLeft, barcodeTopY, null)
 
-        val resiTextY = barcodeTopY + barcodeHeight + 30f
+        val resiTextY = barcodeTopY + barcodeHeight + 28f
         val resiPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
             textSize = 24f
@@ -110,7 +113,7 @@ object LabelRenderer {
         val formattedAwb = formatAwbReadable(cleanAwb)
         canvas.drawText("Nomor Resi $formattedAwb", contentLeft, resiTextY, resiPaint)
 
-        var currentY = resiTextY + 16f
+        var currentY = resiTextY + 14f
         canvas.drawLine(leftX, currentY, rightX, currentY, linePaint)
 
         val fullContentWidth = (contentRight - contentLeft).toInt()
@@ -121,7 +124,7 @@ object LabelRenderer {
         }
 
         if (buyerName.isNotBlank()) {
-            currentY += 14f
+            currentY += 12f
             val penerimaText = "PENERIMA: ${buyerName.trim().uppercase()}"
             val buyerLayout = StaticLayout.Builder
                 .obtain(penerimaText, 0, penerimaText.length, bodyTextPaint, fullContentWidth)
@@ -135,7 +138,7 @@ object LabelRenderer {
             buyerLayout.draw(canvas)
             canvas.restore()
 
-            currentY += buyerLayout.height + 14f
+            currentY += buyerLayout.height + 12f
             canvas.drawLine(leftX, currentY, rightX, currentY, linePaint)
         }
 
@@ -146,14 +149,14 @@ object LabelRenderer {
         canvas.drawBitmap(qrBitmap, qrLeft, qrTop, null)
 
         if (address.isNotBlank()) {
-            currentY += 14f
+            currentY += 12f
             val addressMaxWidth = (qrLeft - contentLeft - 14f).toInt()
             val alamatText = "ALAMAT:\n${address.trim().uppercase()}"
             val addrLayout = StaticLayout.Builder
                 .obtain(alamatText, 0, alamatText.length, bodyTextPaint, addressMaxWidth)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
                 .setLineSpacing(5f, 1f)
-                .setMaxLines(6)
+                .setMaxLines(7)
                 .build()
 
             canvas.save()

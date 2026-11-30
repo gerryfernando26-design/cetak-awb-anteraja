@@ -45,7 +45,7 @@
             android:textSize="26sp"
             android:textStyle="bold" />
 
-        <!-- Input 1: Masukan Nomer AWB + Tombol SCAN Barcode/QR -->
+        <!-- Input 1: Masukan Nomer AWB + Tombol SCAN + Tombol FOTO (OCR Teks) -->
         <TextView
             android:id="@+id/tvLabelAwb"
             android:layout_width="wrap_content"
@@ -68,43 +68,74 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:background="@drawable/bg_input_box"
-                android:hint="Ketik atau Scan Barcode/QR"
+                android:hint="Ketik / Scan / Foto"
                 android:imeOptions="actionNext"
                 android:inputType="textVisiblePassword|textCapCharacters"
                 android:maxLines="1"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:textColor="#000000"
                 android:textColorHint="#888888"
-                android:textSize="15sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
+            <!-- Tombol SCAN Barcode / QR -->
             <LinearLayout
                 android:id="@+id/btnScanAwb"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="6dp"
                 android:background="@drawable/bg_btn_scan"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="14dp">
+                android:paddingStart="10dp"
+                android:paddingEnd="11dp">
 
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
                     android:contentDescription="Scan Barcode atau QR"
                     android:src="@drawable/ic_qr_scan" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="4dp"
                     android:text="SCAN"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Tombol FOTO (OCR Teks AWB) di samping tombol SCAN -->
+            <LinearLayout
+                android:id="@+id/btnFotoAwb"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_btn_foto"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingEnd="11dp">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="Foto Teks Nomer AWB"
+                    android:src="@drawable/ic_camera_ocr" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="FOTO"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -140,33 +171,78 @@
             android:textColor="#000000"
             android:textSize="15sp" />
 
-        <!-- Input 3: Masukan Alamat -->
-        <TextView
-            android:layout_width="wrap_content"
+        <!-- Input 3: Masukan Alamat + Tombol FOTO ALAMAT (OCR Teks Otomatis) -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="Masukan Alamat :"
-            android:textColor="#000000"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="*Bila ada dan dapat di kosongkan"
-            android:textColor="#222222"
-            android:textSize="10sp" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Masukan Alamat :"
+                    android:textColor="#000000"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="*Bila ada dan dapat di kosongkan"
+                    android:textColor="#222222"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <!-- Tombol FOTO ALAMAT -->
+            <LinearLayout
+                android:id="@+id/btnFotoAlamat"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_btn_foto"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="Foto Teks Alamat"
+                    android:src="@drawable/ic_camera_ocr" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:text="FOTO ALAMAT"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
 
         <EditText
             android:id="@+id/etAlamat"
             android:layout_width="match_parent"
             android:layout_height="110dp"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="6dp"
             android:background="@drawable/bg_textarea_box"
             android:gravity="top|start"
+            android:hint="Ketik alamat atau klik FOTO ALAMAT untuk ambil teks dari foto"
             android:inputType="textMultiLine|textCapSentences"
             android:padding="14dp"
             android:textColor="#000000"
+            android:textColorHint="#888888"
             android:textSize="14sp" />
 
         <!-- Tombol BUAT -->
@@ -309,7 +385,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:checked="true"
-                android:text="Stiker Anteraja (Beri ruang logo atas bawaan kertas)"
+                android:text="Stiker Anteraja (Ruang header 10mm untuk logo kertas)"
                 android:textSize="12sp" />
 
             <TextView

@@ -1,5 +1,6 @@
-# Aplikasi Android: Cetak AWB Anteraja v3.1 (Presisi 80mm x 100mm)
+# Aplikasi Android: Cetak AWB Anteraja v3.2
 
-Pembaruan v3.1:
-- Perbaikan sintaks kompilasi Kotlin pada `LabelRenderer.kt` dan `MainActivity.kt` agar lolos build GitHub Actions tanpa error.
-- Ukuran cetak presisi **80mm x 100mm** dengan tata letak referensi resi Anteraja + pemindai Barcode & QR Code.
+Pembaruan v3.2:
+- Ruang header atas label dinaikkan ke **10mm** (`80 dot`) agar bingkai atas label lebih rapat dengan logo stiker bawaan dan tidak menyisakan ruang kosong berlebih.
+- Tombol **FOTO** (OCR teks) di samping tombol **SCAN** untuk memotret teks nomor resi dan memasukkannya otomatis ke kolom **Masukan Nomer AWB**.
+- Tombol **FOTO ALAMAT** (OCR teks) pada kolom **Masukan Alamat** untuk memotret tulisan alamat dan langsung mengubahnya menjadi teks di kolom alamat.

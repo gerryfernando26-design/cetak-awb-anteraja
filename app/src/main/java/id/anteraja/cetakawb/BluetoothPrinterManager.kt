@@ -134,7 +134,7 @@ class BluetoothPrinterManager(context: Context) {
             append("DIRECTION 1,0\r\n")
             append("REFERENCE 0,0\r\n")
             append("CLS\r\n")
-            append("BITMAP 32,20,$widthBytes,$height,0,")
+            append("BITMAP 32,12,$widthBytes,$height,0,")
         }
         out.write(header.toByteArray(StandardCharsets.US_ASCII))
 
