@@ -2,6 +2,7 @@ package id.anteraja.cetakawb
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.content.Intent
@@ -9,7 +10,6 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
-import android.graphics.Matrix
 import android.graphics.Paint
 import android.net.Uri
 import android.os.Build
@@ -29,7 +29,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.lifecycleScope
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -87,12 +86,37 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val cropImageLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val croppedPath = result.data?.getStringExtra(CropImageActivity.EXTRA_CROPPED_PATH)
+            if (!croppedPath.isNullOrBlank()) {
+                val croppedFile = File(croppedPath)
+                if (croppedFile.exists()) {
+                    processCroppedOcrImage(croppedFile, pendingCameraAction)
+                }
+            }
+        } else {
+            Toast.makeText(this, "Crop foto dibatalkan.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private val takePictureOcrLauncher = registerForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { success ->
         val photoFile = ocrPhotoFile
         if (success && photoFile != null && photoFile.exists()) {
-            processCapturedOcrImage(photoFile, pendingCameraAction)
+            val hint = if (pendingCameraAction == CameraAction.OCR_AWB) {
+                "Crop Teks Nomer AWB lalu tekan GUNAKAN CROP"
+            } else {
+                "Crop Teks Alamat lalu tekan GUNAKAN CROP"
+            }
+            val cropIntent = Intent(this, CropImageActivity::class.java).apply {
+                putExtra(CropImageActivity.EXTRA_SOURCE_PATH, photoFile.absolutePath)
+                putExtra(CropImageActivity.EXTRA_CROP_HINT, hint)
+            }
+            cropImageLauncher.launch(cropIntent)
         } else {
             Toast.makeText(this, "Pengambilan foto dibatalkan.", Toast.LENGTH_SHORT).show()
         }
@@ -148,24 +172,35 @@ class MainActivity : AppCompatActivity() {
         tvStatusPrinter = findViewById(R.id.tvStatusPrinter)
         cbPrePrintedHeader = findViewById(R.id.cbPrePrintedHeader)
         rbEscPos = findViewById(R.id.rbEscPos)
+        val tvAppVersion = findViewById<TextView>(R.id.tvAppVersion)
 
         tvLabelAwb.paintFlags = tvLabelAwb.paintFlags or Paint.UNDERLINE_TEXT_FLAG
         tvHubungkanPrinter.paintFlags = tvHubungkanPrinter.paintFlags or Paint.UNDERLINE_TEXT_FLAG
         tvStatusPrinter.paintFlags = tvStatusPrinter.paintFlags or Paint.UNDERLINE_TEXT_FLAG
 
+        try {
+            val pInfo = packageManager.getPackageInfo(packageName, 0)
+            val vCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                pInfo.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                pInfo.versionCode.toLong()
+            }
+            tvAppVersion.text = "Versi Aplikasi ${pInfo.versionName} (Build $vCode)"
+        } catch (_: Exception) {
+            tvAppVersion.text = "Versi Aplikasi 4.0"
+        }
+
         updatePrinterStatusUi(connectedName = null)
 
-        // Tombol SCAN Barcode / QR
         btnScanAwb.setOnClickListener {
             requestCameraAndRun(CameraAction.SCAN_BARCODE)
         }
 
-        // Tombol FOTO Teks AWB di samping tombol SCAN
         btnFotoAwb.setOnClickListener {
             requestCameraAndRun(CameraAction.OCR_AWB)
         }
 
-        // Tombol FOTO ALAMAT di bagian kolom Masukan Alamat
         btnFotoAlamat.setOnClickListener {
             requestCameraAndRun(CameraAction.OCR_ALAMAT)
         }
@@ -288,12 +323,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun processCapturedOcrImage(photoFile: File, action: CameraAction) {
-        Toast.makeText(this, "Membaca teks dari foto...", Toast.LENGTH_SHORT).show()
+    private fun processCroppedOcrImage(croppedFile: File, action: CameraAction) {
+        Toast.makeText(this, "Membaca teks area crop...", Toast.LENGTH_SHORT).show()
 
-        val bitmap = decodeRotatedBitmap(photoFile)
+        val bitmap = BitmapFactory.decodeFile(croppedFile.absolutePath)
         if (bitmap == null) {
-            Toast.makeText(this, "Gagal memproses gambar dari kamera.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Gagal memproses gambar hasil crop.", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -306,7 +341,7 @@ class MainActivity : AppCompatActivity() {
                 if (rawText.isEmpty()) {
                     Toast.makeText(
                         this,
-                        "Tidak ada teks yang terbaca. Pastikan foto jelas dan tidak buram.",
+                        "Tidak ada teks terbaca di area crop. Coba ulangi dengan area yang lebih pas.",
                         Toast.LENGTH_LONG
                     ).show()
                     return@addOnSuccessListener
@@ -346,37 +381,6 @@ class MainActivity : AppCompatActivity() {
             }
     }
 
-    private fun decodeRotatedBitmap(file: File): Bitmap? {
-        val options = BitmapFactory.Options().apply {
-            inSampleSize = 2
-        }
-        val rawBitmap = BitmapFactory.decodeFile(file.absolutePath, options) ?: return null
-        return try {
-            val exif = ExifInterface(file.absolutePath)
-            val orientation = exif.getAttributeInt(
-                ExifInterface.TAG_ORIENTATION,
-                ExifInterface.ORIENTATION_NORMAL
-            )
-            val rotationDegrees = when (orientation) {
-                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                else -> 0f
-            }
-            if (rotationDegrees != 0f) {
-                val matrix = Matrix().apply { postRotate(rotationDegrees) }
-                Bitmap.createBitmap(rawBitmap, 0, 0, rawBitmap.width, rawBitmap.height, matrix, true)
-            } else {
-                rawBitmap
-            }
-        } catch (_: Exception) {
-            rawBitmap
-        }
-    }
-
-    /**
-     * Extracts Anteraja AWB number (e.g., 14-digit number starting with 110 or longest alphanumeric tracking token)
-     */
     private fun extractAwbFromOcrText(rawText: String): String {
         val collapsedDigits = rawText.replace(Regex("(?<=\\d)\\s+(?=\\d)"), "")
         val anterajaMatch = Regex("\\b110\\d{11}\\b").find(collapsedDigits)

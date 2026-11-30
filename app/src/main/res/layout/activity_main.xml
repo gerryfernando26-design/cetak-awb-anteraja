@@ -11,7 +11,6 @@
         android:orientation="vertical"
         android:padding="18dp">
 
-        <!-- Header Logo & Title -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -45,7 +44,6 @@
             android:textSize="26sp"
             android:textStyle="bold" />
 
-        <!-- Input 1: Masukan Nomer AWB + Tombol SCAN + Tombol FOTO (OCR Teks) -->
         <TextView
             android:id="@+id/tvLabelAwb"
             android:layout_width="wrap_content"
@@ -79,7 +77,6 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <!-- Tombol SCAN Barcode / QR -->
             <LinearLayout
                 android:id="@+id/btnScanAwb"
                 android:layout_width="wrap_content"
@@ -109,7 +106,6 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Tombol FOTO (OCR Teks AWB) di samping tombol SCAN -->
             <LinearLayout
                 android:id="@+id/btnFotoAwb"
                 android:layout_width="wrap_content"
@@ -140,7 +136,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Input 2: Masukan Nama Buyer/Shipper -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -171,7 +166,6 @@
             android:textColor="#000000"
             android:textSize="15sp" />
 
-        <!-- Input 3: Masukan Alamat + Tombol FOTO ALAMAT (OCR Teks Otomatis) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -201,7 +195,6 @@
                     android:textSize="10sp" />
             </LinearLayout>
 
-            <!-- Tombol FOTO ALAMAT -->
             <LinearLayout
                 android:id="@+id/btnFotoAlamat"
                 android:layout_width="wrap_content"
@@ -245,7 +238,6 @@
             android:textColorHint="#888888"
             android:textSize="14sp" />
 
-        <!-- Tombol BUAT -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -263,7 +255,6 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Kolom TAMPILAN (80mm x 100mm ratio 4:5) -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -304,7 +295,6 @@
                 android:visibility="gone" />
         </FrameLayout>
 
-        <!-- Tombol CETAK & Status Bluetooth -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -363,7 +353,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Pengaturan Kertas & Mode Printer (Presisi 80mm x 100mm) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -421,6 +410,17 @@
                     android:textSize="12sp" />
             </RadioGroup>
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvAppVersion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="4dp"
+            android:gravity="center"
+            android:text="Versi Aplikasi 4.0 (Build 6)"
+            android:textColor="#777777"
+            android:textSize="11sp" />
 
     </LinearLayout>
 </ScrollView>

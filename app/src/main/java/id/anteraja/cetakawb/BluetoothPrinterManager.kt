@@ -111,7 +111,7 @@ class BluetoothPrinterManager(context: Context) {
                 val g = Color.green(pixel)
                 val b = Color.blue(pixel)
                 val luminance = (0.299 * r + 0.587 * g + 0.114 * b)
-                if (luminance < 160) {
+                if (luminance < 195) {
                     rowBuffer[x / 8] = (rowBuffer[x / 8].toInt() or (0x80 shr (x % 8))).toByte()
                 }
             }
@@ -133,6 +133,7 @@ class BluetoothPrinterManager(context: Context) {
             append("GAP 2 mm,0 mm\r\n")
             append("DIRECTION 1,0\r\n")
             append("REFERENCE 0,0\r\n")
+            append("DENSITY 12\r\n")
             append("CLS\r\n")
             append("BITMAP 32,12,$widthBytes,$height,0,")
         }
@@ -147,7 +148,7 @@ class BluetoothPrinterManager(context: Context) {
                 val g = Color.green(pixel)
                 val b = Color.blue(pixel)
                 val luminance = (0.299 * r + 0.587 * g + 0.114 * b)
-                if (luminance < 160) {
+                if (luminance < 195) {
                     rowBuffer[x / 8] = (rowBuffer[x / 8].toInt() and (0x80 shr (x % 8)).inv()).toByte()
                 }
             }

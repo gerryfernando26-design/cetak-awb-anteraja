@@ -89,6 +89,7 @@ object Code128Generator {
             color = Color.BLACK
             style = Paint.Style.FILL
             isAntiAlias = false
+            isFilterBitmap = false
         }
 
         for (i in modules.indices) {
