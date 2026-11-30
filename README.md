@@ -1,5 +1,6 @@
-# Aplikasi Android: Cetak AWB Anteraja v2.0
+# Aplikasi Android: Cetak AWB Anteraja v3.0 (Presisi 80mm x 100mm)
 
-Fitur terbaru:
-- Pemindai **Barcode & QR Code** langsung di samping kolom **Masukan Nomer AWB**.
-- Hasil cetak 100% sesuai tampilan gambar di kolom **TAMPILAN** (mendukung printer Bluetooth ESC/POS 80mm/576-dot maupun TSPL 100mm/800-dot).
+Pembaruan v3.0:
+- Ukuran cetak dikalibrasi presisi untuk stiker **80mm x 100mm** tanpa melewati batas bawah kertas.
+- Tata letak mengikuti referensi resi Anteraja dengan ruang bersih untuk header logo stiker bawaan, barcode Code 128 yang ringkas dan tajam, `Nomor Resi`, `PENERIMA`, `ALAMAT`, dan QR Code di pojok kanan bawah.
+- Pemindai Barcode & QR Code langsung di samping kolom `Masukan Nomer AWB`.

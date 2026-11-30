@@ -11,8 +11,8 @@ android {
         applicationId = "id.anteraja.cetakawb"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "3.0"
     }
 
     buildTypes {

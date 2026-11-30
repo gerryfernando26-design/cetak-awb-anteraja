@@ -13,166 +13,179 @@ import android.text.TextPaint
 
 object LabelRenderer {
 
-    const val WIDTH_80MM_PX = 576
-    const val HEIGHT_80MM_PX = 864
-
-    const val WIDTH_100MM_PX = 800
-    const val HEIGHT_100MM_PX = 1200
+    // 80mm width (576 printable dots @ 203 DPI) x 92mm content height (736 dots)
+    // Strictly stays inside a 100mm (800 dots) die-cut label sticker without overflowing!
+    const val LABEL_WIDTH_PX = 576
+    const val LABEL_HEIGHT_PX = 736
 
     fun renderLabelBitmap(
         awb: String,
         buyerName: String,
         address: String,
-        use100mmWidth: Boolean = false
+        leaveSpaceForPrePrintedHeader: Boolean = true
     ): Bitmap {
-        val labelWidth = if (use100mmWidth) WIDTH_100MM_PX else WIDTH_80MM_PX
-        val labelHeight = if (use100mmWidth) HEIGHT_100MM_PX else HEIGHT_80MM_PX
-        val scale = labelWidth / 800f
-
-        val bitmap = Bitmap.createBitmap(labelWidth, labelHeight, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(LABEL_WIDTH_PX, LABEL_HEIGHT_PX, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.drawColor(Color.WHITE)
 
-        val margin = 24f * scale
-        val innerLeft = margin + 18f * scale
-        val innerRight = labelWidth - margin - 18f * scale
-        val contentWidth = (innerRight - innerLeft).toInt()
+        val sideMargin = 18f
+        val leftX = sideMargin
+        val rightX = LABEL_WIDTH_PX - sideMargin
+        val innerPad = 16f
+        val contentLeft = leftX + innerPad
+        val contentRight = rightX - innerPad
+        val bottomY = LABEL_HEIGHT_PX - 14f
 
-        // Outer label frame
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
             style = Paint.Style.STROKE
-            strokeWidth = maxOf(3f, 5f * scale)
+            strokeWidth = 2.5f
         }
-        canvas.drawRect(
-            margin,
-            margin,
-            labelWidth - margin,
-            labelHeight - margin,
-            borderPaint
-        )
 
-        // Header emblem + anteraja brand
-        val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-            style = Paint.Style.STROKE
-            strokeWidth = maxOf(6f, 10f * scale)
-            strokeCap = Paint.Cap.ROUND
-        }
-        val oval = RectF(
-            innerLeft + 4f * scale,
-            margin + 22f * scale,
-            innerLeft + 62f * scale,
-            margin + 80f * scale
-        )
-        canvas.drawArc(oval, -50f, -290f, false, logoPaint)
-
-        val arrowFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-            style = Paint.Style.FILL
-        }
-        val arrowPath = Path().apply {
-            moveTo(innerLeft + 42f * scale, margin + 10f * scale)
-            lineTo(innerLeft + 72f * scale, margin + 16f * scale)
-            lineTo(innerLeft + 58f * scale, margin + 40f * scale)
-            close()
-        }
-        canvas.drawPath(arrowPath, arrowFill)
-
-        val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-            textSize = 44f * scale
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        canvas.drawText("anteraja", innerLeft + 82f * scale, margin + 68f * scale, brandPaint)
-
-        val sizeTagPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-            textSize = 22f * scale
-            textAlign = Paint.Align.RIGHT
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        canvas.drawText("RESI AWB | 100x150mm", innerRight, margin + 64f * scale, sizeTagPaint)
-
-        var currentY = margin + 104f * scale
         val linePaint = Paint().apply {
             color = Color.BLACK
-            strokeWidth = maxOf(2f, 4f * scale)
+            strokeWidth = 2f
         }
-        canvas.drawLine(margin, currentY, labelWidth - margin, currentY, linePaint)
 
-        // Code 128 Barcode + AWB Number underneath
-        currentY += 32f * scale
-        val barcodeHeight = (225f * scale).toInt()
-        val barcodeBitmap = Code128Generator.generateBarcodeBitmap(awb, contentWidth, barcodeHeight)
-        canvas.drawBitmap(barcodeBitmap, innerLeft, currentY, null)
+        // Top section: either clean whitespace for pre-printed Anteraja sticker header (110px)
+        // or drawn header if printing on blank white thermal paper
+        val frameTopY = if (leaveSpaceForPrePrintedHeader) {
+            110f
+        } else {
+            val headerTop = 14f
+            val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.BLACK
+                style = Paint.Style.STROKE
+                strokeWidth = 6f
+                strokeCap = Paint.Cap.ROUND
+            }
+            val oval = RectF(contentLeft, headerTop + 12f, contentLeft + 38f, headerTop + 50f)
+            canvas.drawArc(oval, -50f, -290f, false, logoPaint)
 
-        currentY += barcodeHeight + 50f * scale
-        val awbTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-            textSize = 44f * scale
-            textAlign = Paint.Align.CENTER
-            letterSpacing = 0.06f
-            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            val arrowFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.BLACK
+                style = Paint.Style.FILL
+            }
+            val arrowPath = Path().apply {
+                moveTo(contentLeft + 26f, headerTop + 4f)
+                lineTo(contentLeft + 46f, headerTop + 8f)
+                lineTo(contentLeft + 36f, headerTop + 24f)
+                close()
+            }
+            canvas.drawPath(arrowPath, arrowFill)
+
+            val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.BLACK
+                textSize = 28f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            canvas.drawText("anteraja", contentLeft + 52f, headerTop + 42f, brandPaint)
+
+            val phonePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.BLACK
+                textSize = 20f
+                textAlign = Paint.Align.RIGHT
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            canvas.drawText("021-5066 3333", contentRight, headerTop + 38f, phonePaint)
+            78f
         }
-        canvas.drawText(awb.trim(), labelWidth / 2f, currentY, awbTextPaint)
 
-        currentY += 32f * scale
-        canvas.drawLine(margin, currentY, labelWidth - margin, currentY, linePaint)
+        // Outer neat frame box matching Photo 2 reference
+        canvas.drawRect(leftX, frameTopY, rightX, bottomY, borderPaint)
 
-        val labelTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // Compact, razor-sharp Code 128 Barcode (matching Photo 2 proportions)
+        val cleanAwb = awb.trim()
+        val barcodeTopY = frameTopY + 16f
+        val barcodeHeight = 96
+        val maxBarcodeWidth = 350
+        val barcodeBitmap = Code128Generator.generateBarcodeBitmap(
+            content = cleanAwb,
+            maxWidth = maxBarcodeWidth,
+            targetHeight = barcodeHeight
+        )
+        canvas.drawBitmap(barcodeBitmap, contentLeft, barcodeTopY, null)
+
+        // "Nomor Resi <AWB>" line right below the barcode (matching Photo 2)
+        val resiTextY = barcodeTopY + barcodeHeight + 30f
+        val resiPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 24f * scale
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textSize = 24f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        }
+        val formattedAwb = formatAwbReadable(cleanAwb)
+        canvas.drawText("Nomor Resi $formattedAwb", contentLeft, resiTextY, resiPaint)
+
+        // Divider 1 below Nomor Resi
+        var currentY = resiTextY + 16f
+        canvas.drawLine(leftX, currentY, rightX, currentY, linePaint)
+
+        // PENERIMA / BUYER / SHIPPER section
+        val fullContentWidth = (contentRight - contentLeft).toInt()
+        val bodyTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = 22f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         }
 
         if (buyerName.isNotBlank()) {
-            currentY += 40f * scale
-            canvas.drawText("NAMA BUYER / SHIPPER :", innerLeft, currentY, labelTitlePaint)
-            currentY += 14f * scale
-
-            val buyerTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.BLACK
-                textSize = 34f * scale
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            }
+            currentY += 14f
+            val penerimaText = "PENERIMA: ${buyerName.trim().uppercase()}"
             val buyerLayout = StaticLayout.Builder
-                .obtain(buyerName.trim(), 0, buyerName.trim().length, buyerTextPaint, contentWidth)
+                .obtain(penerimaText, 0, penerimaText.length, bodyTextPaint, fullContentWidth)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                .setLineSpacing(6f * scale, 1f)
+                .setLineSpacing(4f, 1f)
+                .setMaxLines(2)
                 .build()
 
             canvas.save()
-            canvas.translate(innerLeft, currentY)
+            canvas.translate(contentLeft, currentY)
             buyerLayout.draw(canvas)
             canvas.restore()
 
-            currentY += buyerLayout.height + 26f * scale
-            canvas.drawLine(margin, currentY, labelWidth - margin, currentY, linePaint)
+            currentY += buyerLayout.height + 14f
+            canvas.drawLine(leftX, currentY, rightX, currentY, linePaint)
         }
 
-        if (address.isNotBlank()) {
-            currentY += 40f * scale
-            canvas.drawText("ALAMAT :", innerLeft, currentY, labelTitlePaint)
-            currentY += 14f * scale
+        // Bottom-right QR Code matching Photo 2 reference
+        val qrSize = 132
+        val qrLeft = contentRight - qrSize
+        val qrTop = bottomY - qrSize - 12f
+        val qrBitmap = Code128Generator.generateQrCodeBitmap(cleanAwb, qrSize)
+        canvas.drawBitmap(qrBitmap, qrLeft, qrTop, null)
 
-            val addrTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.BLACK
-                textSize = 30f * scale
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-            }
+        // ALAMAT section on the left (wrapped cleanly so it never collides with the QR code on bottom-right)
+        if (address.isNotBlank()) {
+            currentY += 14f
+            val addressMaxWidth = (qrLeft - contentLeft - 14f).toInt()
+            val alamatText = "ALAMAT:
+${address.trim().uppercase()}"
             val addrLayout = StaticLayout.Builder
-                .obtain(address.trim(), 0, address.trim().length, addrTextPaint, contentWidth)
+                .obtain(alamatText, 0, alamatText.length, bodyTextPaint, addressMaxWidth)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                .setLineSpacing(8f * scale, 1f)
+                .setLineSpacing(5f, 1f)
+                .setMaxLines(6)
                 .build()
 
             canvas.save()
-            canvas.translate(innerLeft, currentY)
+            canvas.translate(contentLeft, currentY)
             addrLayout.draw(canvas)
             canvas.restore()
         }
 
         return bitmap
+    }
+
+    /**
+     * Groups long numeric AWBs into readable blocks like Photo 2 ("110 047 289 473 99")
+     */
+    private fun formatAwbReadable(raw: String): String {
+        val digitsOnly = raw.filter { !it.isWhitespace() }
+        if (digitsOnly.length == 14 && digitsOnly.all { it.isDigit() }) {
+            return "${digitsOnly.substring(0, 3)} ${digitsOnly.substring(3, 6)} " +
+                "${digitsOnly.substring(6, 9)} ${digitsOnly.substring(9, 12)} " +
+                digitsOnly.substring(12, 14)
+        }
+        return raw
     }
 }

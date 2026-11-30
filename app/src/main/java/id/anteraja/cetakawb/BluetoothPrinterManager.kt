@@ -85,7 +85,8 @@ class BluetoothPrinterManager(context: Context) {
     }
 
     /**
-     * Prints the exact TAMPILAN Bitmap via ESC/POS GS v 0 raster graphics
+     * Prints the exact 80mm x 100mm TAMPILAN Bitmap via ESC/POS GS v 0 raster graphics.
+     * No trailing line feeds are appended so the print stops strictly inside the 100mm label!
      */
     suspend fun printEscPosBitmap(bitmap: Bitmap): Result<Unit> = withContext(Dispatchers.IO) {
         val width = bitmap.width
@@ -95,7 +96,7 @@ class BluetoothPrinterManager(context: Context) {
         val out = ByteArrayOutputStream()
         // ESC @ (Initialize printer)
         out.write(byteArrayOf(0x1B, 0x40))
-        // ESC a 1 (Center align)
+        // ESC a 1 (Center horizontally on 80mm paper)
         out.write(byteArrayOf(0x1B, 0x61, 0x01))
         // GS v 0 m xL xH yL yH
         out.write(
@@ -124,13 +125,13 @@ class BluetoothPrinterManager(context: Context) {
             out.write(rowBuffer)
         }
 
-        // Feed 4 lines after label
-        out.write(byteArrayOf(0x1B, 0x64, 0x04))
+        // Send Form Feed (0x0C) so label-mode ESC/POS printers align cleanly to the next 100mm gap without overshooting
+        out.write(byteArrayOf(0x0C))
         sendRawBytes(out.toByteArray())
     }
 
     /**
-     * Prints the exact TAMPILAN Bitmap via TSPL BITMAP command (100mm x 150mm)
+     * Prints the exact 80mm x 100mm TAMPILAN Bitmap via TSPL BITMAP command
      */
     suspend fun printTsplBitmap(bitmap: Bitmap): Result<Unit> = withContext(Dispatchers.IO) {
         val width = bitmap.width
@@ -139,16 +140,15 @@ class BluetoothPrinterManager(context: Context) {
 
         val out = ByteArrayOutputStream()
         val header = buildString {
-            append("SIZE 100 mm,150 mm\r\n")
+            append("SIZE 80 mm,100 mm\r\n")
             append("GAP 2 mm,0 mm\r\n")
             append("DIRECTION 1,0\r\n")
             append("REFERENCE 0,0\r\n")
             append("CLS\r\n")
-            append("BITMAP 0,0,$widthBytes,$height,0,")
+            append("BITMAP 32,20,$widthBytes,$height,0,")
         }
         out.write(header.toByteArray(StandardCharsets.US_ASCII))
 
-        // In TSPL BITMAP mode 0: 0 = black dot, 1 = white dot
         val rowBuffer = ByteArray(widthBytes)
         for (y in 0 until height) {
             rowBuffer.fill(0xFF.toByte())

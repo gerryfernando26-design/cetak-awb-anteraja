@@ -14,11 +14,11 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,9 +42,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnCetak: Button
     private lateinit var tvHubungkanPrinter: TextView
     private lateinit var tvStatusPrinter: TextView
+    private lateinit var cbPrePrintedHeader: CheckBox
     private lateinit var rbEscPos: RadioButton
-    private lateinit var rbWidth100mm: RadioButton
-    private lateinit var rgPaperWidth: RadioGroup
 
     private lateinit var printerManager: BluetoothPrinterManager
 
@@ -63,7 +62,6 @@ class MainActivity : AppCompatActivity() {
                 "Berhasil memindai AWB: $scannedContents",
                 Toast.LENGTH_SHORT
             ).show()
-            // Automatically generate label preview right after scanning
             generateLabelPreview()
         }
     }
@@ -114,9 +112,8 @@ class MainActivity : AppCompatActivity() {
         btnCetak = findViewById(R.id.btnCetak)
         tvHubungkanPrinter = findViewById(R.id.tvHubungkanPrinter)
         tvStatusPrinter = findViewById(R.id.tvStatusPrinter)
+        cbPrePrintedHeader = findViewById(R.id.cbPrePrintedHeader)
         rbEscPos = findViewById(R.id.rbEscPos)
-        rbWidth100mm = findViewById(R.id.rbWidth100mm)
-        rgPaperWidth = findViewById(R.id.rgPaperWidth)
 
         tvLabelAwb.paintFlags = tvLabelAwb.paintFlags or Paint.UNDERLINE_TEXT_FLAG
         tvHubungkanPrinter.paintFlags = tvHubungkanPrinter.paintFlags or Paint.UNDERLINE_TEXT_FLAG
@@ -124,7 +121,6 @@ class MainActivity : AppCompatActivity() {
 
         updatePrinterStatusUi(connectedName = null)
 
-        // Scan Barcode / QR Code button next to Masukan Nomer AWB
         btnScanAwb.setOnClickListener {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
                 PackageManager.PERMISSION_GRANTED
@@ -135,24 +131,20 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Click BUAT -> Render exact label preview in TAMPILAN
         btnBuat.setOnClickListener {
             generateLabelPreview()
         }
 
-        // Re-render preview automatically if paper width option changes after BUAT
-        rgPaperWidth.setOnCheckedChangeListener { _, _ ->
+        cbPrePrintedHeader.setOnCheckedChangeListener { _, _ ->
             if (lastAwb.isNotEmpty()) {
                 renderAndDisplayBitmap(lastAwb, lastBuyer, lastAlamat)
             }
         }
 
-        // Click HUBUNGKAN PRINTER / BTP
         tvHubungkanPrinter.setOnClickListener {
             checkBluetoothPermissionsAndShowDevices()
         }
 
-        // Click CETAK -> Print exact TAMPILAN bitmap
         btnCetak.setOnClickListener {
             val labelBitmap = currentLabelBitmap
             if (labelBitmap == null || lastAwb.isEmpty()) {
@@ -192,7 +184,7 @@ class MainActivity : AppCompatActivity() {
                 if (result.isSuccess) {
                     Toast.makeText(
                         this@MainActivity,
-                        "Berhasil mencetak label AWB $lastAwb sesuai TAMPILAN!",
+                        "Berhasil mencetak label 80mm x 100mm ($lastAwb)!",
                         Toast.LENGTH_SHORT
                     ).show()
                 } else {
@@ -239,13 +231,13 @@ class MainActivity : AppCompatActivity() {
         if (!printerManager.isConnected()) {
             Toast.makeText(
                 this,
-                "Label dibuat! Klik HUBUNGKAN PRINTER / BTP sebelum mencetak.",
+                "Label 80x100mm dibuat! Klik HUBUNGKAN PRINTER / BTP sebelum mencetak.",
                 Toast.LENGTH_LONG
             ).show()
         } else {
             Toast.makeText(
                 this,
-                "Label siap dicetak sesuai TAMPILAN! Silakan klik CETAK.",
+                "Label 80x100mm siap! Silakan klik CETAK.",
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -256,7 +248,7 @@ class MainActivity : AppCompatActivity() {
             awb = awb,
             buyerName = buyer,
             address = alamat,
-            use100mmWidth = rbWidth100mm.isChecked
+            leaveSpaceForPrePrintedHeader = cbPrePrintedHeader.isChecked
         )
         currentLabelBitmap = bitmap
 

@@ -187,7 +187,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Kolom TAMPILAN -->
+        <!-- Kolom TAMPILAN (80mm x 100mm ratio 4:5) -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -211,18 +211,18 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:gravity="center"
-                android:text="Label ukuran 100mm x 150mm akan tampil di sini setelah menekan tombol BUAT"
+                android:text="Label ukuran 80mm x 100mm akan tampil presisi di sini setelah menekan tombol BUAT"
                 android:textColor="#666666"
                 android:textSize="13sp" />
 
             <ImageView
                 android:id="@+id/ivLabelPreview"
-                android:layout_width="240dp"
-                android:layout_height="360dp"
+                android:layout_width="256dp"
+                android:layout_height="320dp"
                 android:layout_gravity="center"
                 android:adjustViewBounds="true"
                 android:background="#FFFFFF"
-                android:contentDescription="Pratinjau Label AWB 100mm x 150mm"
+                android:contentDescription="Pratinjau Label AWB 80mm x 100mm"
                 android:elevation="2dp"
                 android:scaleType="fitCenter"
                 android:visibility="gone" />
@@ -287,7 +287,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Pengaturan Mode Printer & Lebar Kertas agar 100% sesuai TAMPILAN -->
+        <!-- Pengaturan Kertas & Mode Printer (Presisi 80mm x 100mm) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -299,7 +299,24 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Mode Bahasa Printer (Cetak Sesuai TAMPILAN):"
+                android:text="Jenis Kertas Label (80mm x 100mm):"
+                android:textColor="#333333"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <CheckBox
+                android:id="@+id/cbPrePrintedHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Stiker Anteraja (Beri ruang logo atas bawaan kertas)"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Mode Bahasa Printer Bluetooth:"
                 android:textColor="#333333"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -308,7 +325,6 @@
                 android:id="@+id/rgProtocol"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
                 android:orientation="horizontal">
 
                 <RadioButton
@@ -317,7 +333,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:checked="true"
-                    android:text="ESC/POS (Rekomendasi)"
+                    android:text="ESC/POS (80x100mm)"
                     android:textSize="12sp" />
 
                 <RadioButton
@@ -325,41 +341,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="TSPL (Label 100x150)"
-                    android:textSize="12sp" />
-            </RadioGroup>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="Lebar Head Printer Thermal:"
-                android:textColor="#333333"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <RadioGroup
-                android:id="@+id/rgPaperWidth"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:orientation="horizontal">
-
-                <RadioButton
-                    android:id="@+id/rbWidth80mm"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:checked="true"
-                    android:text="80mm (576 dot)"
-                    android:textSize="12sp" />
-
-                <RadioButton
-                    android:id="@+id/rbWidth100mm"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="100mm (800 dot)"
+                    android:text="TSPL (80x100mm)"
                     android:textSize="12sp" />
             </RadioGroup>
         </LinearLayout>

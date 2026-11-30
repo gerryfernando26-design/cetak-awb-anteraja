@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
 
 object Code128Generator {
 
@@ -22,23 +25,46 @@ object Code128Generator {
     )
 
     private const val START_B = 104
+    private const val START_C = 105
     private const val STOP_CODE = 106
 
-    fun generateBarcodeBitmap(content: String, targetWidth: Int, targetHeight: Int): Bitmap {
+    fun generateBarcodeBitmap(content: String, maxWidth: Int, targetHeight: Int): Bitmap {
         val cleanText = content.trim().filter { it.code in 32..126 }
         val encodedValues = mutableListOf<Int>()
-        encodedValues.add(START_B)
 
-        var checksum = START_B
-        cleanText.forEachIndexed { index, ch ->
-            val value = ch.code - 32
-            encodedValues.add(value)
-            checksum += (index + 1) * value
+        // Use high-density Code 128C when input is purely numeric with even length (e.g. 14-digit Anteraja AWB)
+        val isEvenDigits = cleanText.length >= 4 &&
+            cleanText.length % 2 == 0 &&
+            cleanText.all { it.isDigit() }
+
+        if (isEvenDigits) {
+            encodedValues.add(START_C)
+            var checksum = START_C
+            var position = 1
+            var idx = 0
+            while (idx < cleanText.length) {
+                val pairValue = cleanText.substring(idx, idx + 2).toInt()
+                encodedValues.add(pairValue)
+                checksum += position * pairValue
+                position++
+                idx += 2
+            }
+            encodedValues.add(checksum % 103)
+            encodedValues.add(STOP_CODE)
+        } else {
+            encodedValues.add(START_B)
+            var checksum = START_B
+            cleanText.forEachIndexed { index, ch ->
+                val value = ch.code - 32
+                encodedValues.add(value)
+                checksum += (index + 1) * value
+            }
+            encodedValues.add(checksum % 103)
+            encodedValues.add(STOP_CODE)
         }
-        encodedValues.add(checksum % 103)
-        encodedValues.add(STOP_CODE)
 
         val modules = mutableListOf<Int>()
+        // Standard 10-module leading quiet zone for reliable scanning
         repeat(10) { modules.add(0) }
 
         for (codeVal in encodedValues) {
@@ -52,9 +78,14 @@ object Code128Generator {
             }
         }
 
+        // Standard 10-module trailing quiet zone
         repeat(10) { modules.add(0) }
 
-        val bitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
+        // Snap module width to exact integer pixels so bars are razor-sharp and never blurry
+        val pxPerModule = maxOf(1, minOf(3, maxWidth / modules.size))
+        val actualWidth = pxPerModule * modules.size
+
+        val bitmap = Bitmap.createBitmap(actualWidth, targetHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.drawColor(Color.WHITE)
 
@@ -64,16 +95,32 @@ object Code128Generator {
             isAntiAlias = false
         }
 
-        // Snap module width to exact integer pixels for razor-sharp thermal printing
-        val pxPerModule = maxOf(1, targetWidth / modules.size)
-        val totalBarcodePx = pxPerModule * modules.size
-        val offsetX = maxOf(0, (targetWidth - totalBarcodePx) / 2)
-
         for (i in modules.indices) {
             if (modules[i] == 1) {
-                val left = (offsetX + i * pxPerModule).toFloat()
-                val right = (offsetX + (i + 1) * pxPerModule).toFloat()
+                val left = (i * pxPerModule).toFloat()
+                val right = ((i + 1) * pxPerModule).toFloat()
                 canvas.drawRect(left, 0f, right, targetHeight.toFloat(), paint)
+            }
+        }
+        return bitmap
+    }
+
+    fun generateQrCodeBitmap(content: String, sizePx: Int): Bitmap {
+        val hints = mapOf(
+            EncodeHintType.MARGIN to 0,
+            EncodeHintType.CHARACTER_SET to "UTF-8"
+        )
+        val bitMatrix = QRCodeWriter().encode(
+            content.trim(),
+            BarcodeFormat.QR_CODE,
+            sizePx,
+            sizePx,
+            hints
+        )
+        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        for (y in 0 until sizePx) {
+            for (x in 0 until sizePx) {
+                bitmap.setPixel(x, y, if (bitMatrix[x, y]) Color.BLACK else Color.WHITE)
             }
         }
         return bitmap
