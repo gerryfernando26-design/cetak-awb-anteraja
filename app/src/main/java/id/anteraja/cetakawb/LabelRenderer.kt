@@ -13,46 +13,58 @@ import android.text.TextPaint
 
 object LabelRenderer {
 
-    // 100mm x 150mm at 203 DPI (8 dots/mm) = 800 x 1200 dots
-    const val LABEL_WIDTH_PX = 800
-    const val LABEL_HEIGHT_PX = 1200
+    const val WIDTH_80MM_PX = 576
+    const val HEIGHT_80MM_PX = 864
+
+    const val WIDTH_100MM_PX = 800
+    const val HEIGHT_100MM_PX = 1200
 
     fun renderLabelBitmap(
         awb: String,
         buyerName: String,
-        address: String
+        address: String,
+        use100mmWidth: Boolean = false
     ): Bitmap {
-        val bitmap = Bitmap.createBitmap(LABEL_WIDTH_PX, LABEL_HEIGHT_PX, Bitmap.Config.ARGB_8888)
+        val labelWidth = if (use100mmWidth) WIDTH_100MM_PX else WIDTH_80MM_PX
+        val labelHeight = if (use100mmWidth) HEIGHT_100MM_PX else HEIGHT_80MM_PX
+        val scale = labelWidth / 800f
+
+        val bitmap = Bitmap.createBitmap(labelWidth, labelHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.drawColor(Color.WHITE)
 
-        val margin = 28f
-        val innerLeft = margin + 20f
-        val innerRight = LABEL_WIDTH_PX - margin - 20f
+        val margin = 24f * scale
+        val innerLeft = margin + 18f * scale
+        val innerRight = labelWidth - margin - 18f * scale
         val contentWidth = (innerRight - innerLeft).toInt()
 
-        // Outer label border
+        // Outer label frame
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
             style = Paint.Style.STROKE
-            strokeWidth = 5f
+            strokeWidth = maxOf(3f, 5f * scale)
         }
         canvas.drawRect(
             margin,
             margin,
-            LABEL_WIDTH_PX - margin,
-            LABEL_HEIGHT_PX - margin,
+            labelWidth - margin,
+            labelHeight - margin,
             borderPaint
         )
 
-        // Header emblem + ANTERAJA title
+        // Header emblem + anteraja brand
         val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
             style = Paint.Style.STROKE
-            strokeWidth = 10f
+            strokeWidth = maxOf(6f, 10f * scale)
             strokeCap = Paint.Cap.ROUND
         }
-        val oval = RectF(innerLeft + 4f, margin + 24f, innerLeft + 64f, margin + 84f)
+        val oval = RectF(
+            innerLeft + 4f * scale,
+            margin + 22f * scale,
+            innerLeft + 62f * scale,
+            margin + 80f * scale
+        )
         canvas.drawArc(oval, -50f, -290f, false, logoPaint)
 
         val arrowFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -60,77 +72,74 @@ object LabelRenderer {
             style = Paint.Style.FILL
         }
         val arrowPath = Path().apply {
-            moveTo(innerLeft + 44f, margin + 12f)
-            lineTo(innerLeft + 74f, margin + 18f)
-            lineTo(innerLeft + 60f, margin + 42f)
+            moveTo(innerLeft + 42f * scale, margin + 10f * scale)
+            lineTo(innerLeft + 72f * scale, margin + 16f * scale)
+            lineTo(innerLeft + 58f * scale, margin + 40f * scale)
             close()
         }
         canvas.drawPath(arrowPath, arrowFill)
 
         val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 44f
+            textSize = 44f * scale
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
-        canvas.drawText("anteraja", innerLeft + 84f, margin + 70f, brandPaint)
+        canvas.drawText("anteraja", innerLeft + 82f * scale, margin + 68f * scale, brandPaint)
 
         val sizeTagPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 22f
+            textSize = 22f * scale
             textAlign = Paint.Align.RIGHT
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
-        canvas.drawText("RESI AWB | 100x150mm", innerRight, margin + 66f, sizeTagPaint)
+        canvas.drawText("RESI AWB | 100x150mm", innerRight, margin + 64f * scale, sizeTagPaint)
 
-        // Divider 1
-        var currentY = margin + 108f
+        var currentY = margin + 104f * scale
         val linePaint = Paint().apply {
             color = Color.BLACK
-            strokeWidth = 4f
+            strokeWidth = maxOf(2f, 4f * scale)
         }
-        canvas.drawLine(margin, currentY, LABEL_WIDTH_PX - margin, currentY, linePaint)
+        canvas.drawLine(margin, currentY, labelWidth - margin, currentY, linePaint)
 
-        // Code 128 Barcode + AWB Number below it
-        currentY += 36f
-        val barcodeWidth = contentWidth
-        val barcodeHeight = 230
-        val barcodeBitmap = Code128Generator.generateBarcodeBitmap(awb, barcodeWidth, barcodeHeight)
+        // Code 128 Barcode + AWB Number underneath
+        currentY += 32f * scale
+        val barcodeHeight = (225f * scale).toInt()
+        val barcodeBitmap = Code128Generator.generateBarcodeBitmap(awb, contentWidth, barcodeHeight)
         canvas.drawBitmap(barcodeBitmap, innerLeft, currentY, null)
 
-        currentY += barcodeHeight + 52f
+        currentY += barcodeHeight + 50f * scale
         val awbTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 46f
+            textSize = 44f * scale
             textAlign = Paint.Align.CENTER
-            letterSpacing = 0.08f
+            letterSpacing = 0.06f
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         }
-        canvas.drawText(awb.trim(), LABEL_WIDTH_PX / 2f, currentY, awbTextPaint)
+        canvas.drawText(awb.trim(), labelWidth / 2f, currentY, awbTextPaint)
 
-        currentY += 34f
-        canvas.drawLine(margin, currentY, LABEL_WIDTH_PX - margin, currentY, linePaint)
+        currentY += 32f * scale
+        canvas.drawLine(margin, currentY, labelWidth - margin, currentY, linePaint)
 
-        // Optional Buyer / Shipper section
         val labelTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 24f
+            textSize = 24f * scale
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
 
         if (buyerName.isNotBlank()) {
-            currentY += 42f
+            currentY += 40f * scale
             canvas.drawText("NAMA BUYER / SHIPPER :", innerLeft, currentY, labelTitlePaint)
-            currentY += 16f
+            currentY += 14f * scale
 
             val buyerTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.BLACK
-                textSize = 34f
+                textSize = 34f * scale
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             }
             val buyerLayout = StaticLayout.Builder
                 .obtain(buyerName.trim(), 0, buyerName.trim().length, buyerTextPaint, contentWidth)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                .setLineSpacing(6f, 1f)
+                .setLineSpacing(6f * scale, 1f)
                 .build()
 
             canvas.save()
@@ -138,25 +147,24 @@ object LabelRenderer {
             buyerLayout.draw(canvas)
             canvas.restore()
 
-            currentY += buyerLayout.height + 28f
-            canvas.drawLine(margin, currentY, LABEL_WIDTH_PX - margin, currentY, linePaint)
+            currentY += buyerLayout.height + 26f * scale
+            canvas.drawLine(margin, currentY, labelWidth - margin, currentY, linePaint)
         }
 
-        // Optional Alamat section
         if (address.isNotBlank()) {
-            currentY += 42f
+            currentY += 40f * scale
             canvas.drawText("ALAMAT :", innerLeft, currentY, labelTitlePaint)
-            currentY += 16f
+            currentY += 14f * scale
 
             val addrTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.BLACK
-                textSize = 30f
+                textSize = 30f * scale
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
             }
             val addrLayout = StaticLayout.Builder
                 .obtain(address.trim(), 0, address.trim().length, addrTextPaint, contentWidth)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                .setLineSpacing(8f, 1f)
+                .setLineSpacing(8f * scale, 1f)
                 .build()
 
             canvas.save()

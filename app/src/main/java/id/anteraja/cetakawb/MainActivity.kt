@@ -16,7 +16,9 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,11 +26,14 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var etAwb: EditText
+    private lateinit var btnScanAwb: LinearLayout
     private lateinit var etBuyer: EditText
     private lateinit var etAlamat: EditText
     private lateinit var btnBuat: Button
@@ -37,7 +42,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnCetak: Button
     private lateinit var tvHubungkanPrinter: TextView
     private lateinit var tvStatusPrinter: TextView
-    private lateinit var rbTspl: RadioButton
+    private lateinit var rbEscPos: RadioButton
+    private lateinit var rbWidth100mm: RadioButton
+    private lateinit var rgPaperWidth: RadioGroup
 
     private lateinit var printerManager: BluetoothPrinterManager
 
@@ -45,6 +52,35 @@ class MainActivity : AppCompatActivity() {
     private var lastAwb: String = ""
     private var lastBuyer: String = ""
     private var lastAlamat: String = ""
+
+    private val barcodeScanLauncher = registerForActivityResult(ScanContract()) { result ->
+        val scannedContents = result.contents?.trim()
+        if (!scannedContents.isNullOrEmpty()) {
+            etAwb.setText(scannedContents)
+            etAwb.setSelection(scannedContents.length)
+            Toast.makeText(
+                this,
+                "Berhasil memindai AWB: $scannedContents",
+                Toast.LENGTH_SHORT
+            ).show()
+            // Automatically generate label preview right after scanning
+            generateLabelPreview()
+        }
+    }
+
+    private val cameraPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            launchBarcodeScanner()
+        } else {
+            Toast.makeText(
+                this,
+                "Izin kamera diperlukan untuk memindai Barcode / QR Code.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
 
     private val bluetoothPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -67,9 +103,9 @@ class MainActivity : AppCompatActivity() {
 
         printerManager = BluetoothPrinterManager(this)
 
-        // Bind Views
         val tvLabelAwb = findViewById<TextView>(R.id.tvLabelAwb)
         etAwb = findViewById(R.id.etAwb)
+        btnScanAwb = findViewById(R.id.btnScanAwb)
         etBuyer = findViewById(R.id.etBuyer)
         etAlamat = findViewById(R.id.etAlamat)
         btnBuat = findViewById(R.id.btnBuat)
@@ -78,69 +114,51 @@ class MainActivity : AppCompatActivity() {
         btnCetak = findViewById(R.id.btnCetak)
         tvHubungkanPrinter = findViewById(R.id.tvHubungkanPrinter)
         tvStatusPrinter = findViewById(R.id.tvStatusPrinter)
-        rbTspl = findViewById(R.id.rbTspl)
+        rbEscPos = findViewById(R.id.rbEscPos)
+        rbWidth100mm = findViewById(R.id.rbWidth100mm)
+        rgPaperWidth = findViewById(R.id.rgPaperWidth)
 
-        // Apply underline formatting matching the mockup
         tvLabelAwb.paintFlags = tvLabelAwb.paintFlags or Paint.UNDERLINE_TEXT_FLAG
         tvHubungkanPrinter.paintFlags = tvHubungkanPrinter.paintFlags or Paint.UNDERLINE_TEXT_FLAG
         tvStatusPrinter.paintFlags = tvStatusPrinter.paintFlags or Paint.UNDERLINE_TEXT_FLAG
 
         updatePrinterStatusUi(connectedName = null)
 
-        // Step 1: Click BUAT -> Generate 100mm x 150mm label with Code 128 barcode + AWB
-        btnBuat.setOnClickListener {
-            val awbInput = etAwb.text.toString().trim()
-            if (awbInput.isEmpty()) {
-                etAwb.error = "Nomer AWB wajib diisi!"
-                etAwb.requestFocus()
-                return@setOnClickListener
-            }
-
-            val buyerInput = etBuyer.text.toString().trim()
-            val alamatInput = etAlamat.text.toString().trim()
-
-            lastAwb = awbInput
-            lastBuyer = buyerInput
-            lastAlamat = alamatInput
-
-            val bitmap = LabelRenderer.renderLabelBitmap(
-                awb = awbInput,
-                buyerName = buyerInput,
-                address = alamatInput
-            )
-            currentLabelBitmap = bitmap
-
-            tvPreviewPlaceholder.visibility = View.GONE
-            ivLabelPreview.visibility = View.VISIBLE
-            ivLabelPreview.setImageBitmap(bitmap)
-
-            if (!printerManager.isConnected()) {
-                Toast.makeText(
-                    this,
-                    "Label 100x150mm dibuat! Klik HUBUNGKAN PRINTER / BTP sebelum mencetak.",
-                    Toast.LENGTH_LONG
-                ).show()
+        // Scan Barcode / QR Code button next to Masukan Nomer AWB
+        btnScanAwb.setOnClickListener {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                launchBarcodeScanner()
             } else {
-                Toast.makeText(
-                    this,
-                    "Label siap! Printer telah terhubung, silakan klik CETAK.",
-                    Toast.LENGTH_SHORT
-                ).show()
+                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
             }
         }
 
-        // Step 2: Click HUBUNGKAN PRINTER / BTP -> Pick from paired Bluetooth printers on phone
+        // Click BUAT -> Render exact label preview in TAMPILAN
+        btnBuat.setOnClickListener {
+            generateLabelPreview()
+        }
+
+        // Re-render preview automatically if paper width option changes after BUAT
+        rgPaperWidth.setOnCheckedChangeListener { _, _ ->
+            if (lastAwb.isNotEmpty()) {
+                renderAndDisplayBitmap(lastAwb, lastBuyer, lastAlamat)
+            }
+        }
+
+        // Click HUBUNGKAN PRINTER / BTP
         tvHubungkanPrinter.setOnClickListener {
             checkBluetoothPermissionsAndShowDevices()
         }
 
-        // Step 3: Click CETAK -> Verify printer is connected, then print 100mm x 150mm label
+        // Click CETAK -> Print exact TAMPILAN bitmap
         btnCetak.setOnClickListener {
             val labelBitmap = currentLabelBitmap
             if (labelBitmap == null || lastAwb.isEmpty()) {
                 Toast.makeText(
                     this,
-                    "Silakan isi Nomer AWB dan klik tombol BUAT terlebih dahulu.",
+                    "Silakan isi atau scan Nomer AWB dan klik tombol BUAT terlebih dahulu.",
                     Toast.LENGTH_SHORT
                 ).show()
                 return@setOnClickListener
@@ -162,10 +180,10 @@ class MainActivity : AppCompatActivity() {
             btnCetak.text = "MENCETAK..."
 
             lifecycleScope.launch {
-                val result = if (rbTspl.isChecked) {
-                    printerManager.printTsplLabel(lastAwb, lastBuyer, lastAlamat)
-                } else {
+                val result = if (rbEscPos.isChecked) {
                     printerManager.printEscPosBitmap(labelBitmap)
+                } else {
+                    printerManager.printTsplBitmap(labelBitmap)
                 }
 
                 btnCetak.isEnabled = true
@@ -174,7 +192,7 @@ class MainActivity : AppCompatActivity() {
                 if (result.isSuccess) {
                     Toast.makeText(
                         this@MainActivity,
-                        "Berhasil mencetak label AWB $lastAwb (100mm x 150mm)!",
+                        "Berhasil mencetak label AWB $lastAwb sesuai TAMPILAN!",
                         Toast.LENGTH_SHORT
                     ).show()
                 } else {
@@ -187,6 +205,64 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun launchBarcodeScanner() {
+        val options = ScanOptions().apply {
+            setDesiredBarcodeFormats(ScanOptions.ALL_CODE_TYPES)
+            setPrompt("Arahkan kamera ke Barcode atau QR Code Nomer AWB")
+            setCameraId(0)
+            setBeepEnabled(true)
+            setBarcodeImageEnabled(false)
+            setOrientationLocked(true)
+        }
+        barcodeScanLauncher.launch(options)
+    }
+
+    private fun generateLabelPreview() {
+        val awbInput = etAwb.text.toString().trim()
+        if (awbInput.isEmpty()) {
+            etAwb.error = "Nomer AWB wajib diisi atau di-scan!"
+            etAwb.requestFocus()
+            return
+        }
+
+        val buyerInput = etBuyer.text.toString().trim()
+        val alamatInput = etAlamat.text.toString().trim()
+
+        lastAwb = awbInput
+        lastBuyer = buyerInput
+        lastAlamat = alamatInput
+
+        renderAndDisplayBitmap(awbInput, buyerInput, alamatInput)
+
+        if (!printerManager.isConnected()) {
+            Toast.makeText(
+                this,
+                "Label dibuat! Klik HUBUNGKAN PRINTER / BTP sebelum mencetak.",
+                Toast.LENGTH_LONG
+            ).show()
+        } else {
+            Toast.makeText(
+                this,
+                "Label siap dicetak sesuai TAMPILAN! Silakan klik CETAK.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun renderAndDisplayBitmap(awb: String, buyer: String, alamat: String) {
+        val bitmap = LabelRenderer.renderLabelBitmap(
+            awb = awb,
+            buyerName = buyer,
+            address = alamat,
+            use100mmWidth = rbWidth100mm.isChecked
+        )
+        currentLabelBitmap = bitmap
+
+        tvPreviewPlaceholder.visibility = View.GONE
+        ivLabelPreview.visibility = View.VISIBLE
+        ivLabelPreview.setImageBitmap(bitmap)
     }
 
     private fun checkBluetoothPermissionsAndShowDevices() {

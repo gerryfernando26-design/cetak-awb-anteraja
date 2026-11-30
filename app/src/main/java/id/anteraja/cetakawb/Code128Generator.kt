@@ -38,9 +38,7 @@ object Code128Generator {
         encodedValues.add(checksum % 103)
         encodedValues.add(STOP_CODE)
 
-        // Build module sequence (1 = black bar, 0 = white space)
         val modules = mutableListOf<Int>()
-        // Leading quiet zone (10 modules)
         repeat(10) { modules.add(0) }
 
         for (codeVal in encodedValues) {
@@ -54,7 +52,6 @@ object Code128Generator {
             }
         }
 
-        // Trailing quiet zone (10 modules)
         repeat(10) { modules.add(0) }
 
         val bitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
@@ -67,11 +64,15 @@ object Code128Generator {
             isAntiAlias = false
         }
 
-        val moduleWidth = targetWidth.toFloat() / modules.size.toFloat()
+        // Snap module width to exact integer pixels for razor-sharp thermal printing
+        val pxPerModule = maxOf(1, targetWidth / modules.size)
+        val totalBarcodePx = pxPerModule * modules.size
+        val offsetX = maxOf(0, (targetWidth - totalBarcodePx) / 2)
+
         for (i in modules.indices) {
             if (modules[i] == 1) {
-                val left = i * moduleWidth
-                val right = (i + 1) * moduleWidth
+                val left = (offsetX + i * pxPerModule).toFloat()
+                val right = (offsetX + (i + 1) * pxPerModule).toFloat()
                 canvas.drawRect(left, 0f, right, targetHeight.toFloat(), paint)
             }
         }
