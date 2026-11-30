@@ -84,21 +84,14 @@ class BluetoothPrinterManager(context: Context) {
         socket = null
     }
 
-    /**
-     * Prints the exact 80mm x 100mm TAMPILAN Bitmap via ESC/POS GS v 0 raster graphics.
-     * No trailing line feeds are appended so the print stops strictly inside the 100mm label!
-     */
     suspend fun printEscPosBitmap(bitmap: Bitmap): Result<Unit> = withContext(Dispatchers.IO) {
         val width = bitmap.width
         val height = bitmap.height
         val widthBytes = (width + 7) / 8
 
         val out = ByteArrayOutputStream()
-        // ESC @ (Initialize printer)
         out.write(byteArrayOf(0x1B, 0x40))
-        // ESC a 1 (Center horizontally on 80mm paper)
         out.write(byteArrayOf(0x1B, 0x61, 0x01))
-        // GS v 0 m xL xH yL yH
         out.write(
             byteArrayOf(
                 0x1D, 0x76, 0x30, 0x00,
@@ -125,14 +118,10 @@ class BluetoothPrinterManager(context: Context) {
             out.write(rowBuffer)
         }
 
-        // Send Form Feed (0x0C) so label-mode ESC/POS printers align cleanly to the next 100mm gap without overshooting
         out.write(byteArrayOf(0x0C))
         sendRawBytes(out.toByteArray())
     }
 
-    /**
-     * Prints the exact 80mm x 100mm TAMPILAN Bitmap via TSPL BITMAP command
-     */
     suspend fun printTsplBitmap(bitmap: Bitmap): Result<Unit> = withContext(Dispatchers.IO) {
         val width = bitmap.width
         val height = bitmap.height

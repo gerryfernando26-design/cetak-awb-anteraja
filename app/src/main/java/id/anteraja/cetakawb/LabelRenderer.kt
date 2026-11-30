@@ -14,7 +14,6 @@ import android.text.TextPaint
 object LabelRenderer {
 
     // 80mm width (576 printable dots @ 203 DPI) x 92mm content height (736 dots)
-    // Strictly stays inside a 100mm (800 dots) die-cut label sticker without overflowing!
     const val LABEL_WIDTH_PX = 576
     const val LABEL_HEIGHT_PX = 736
 
@@ -47,8 +46,6 @@ object LabelRenderer {
             strokeWidth = 2f
         }
 
-        // Top section: either clean whitespace for pre-printed Anteraja sticker header (110px)
-        // or drawn header if printing on blank white thermal paper
         val frameTopY = if (leaveSpaceForPrePrintedHeader) {
             110f
         } else {
@@ -91,10 +88,8 @@ object LabelRenderer {
             78f
         }
 
-        // Outer neat frame box matching Photo 2 reference
         canvas.drawRect(leftX, frameTopY, rightX, bottomY, borderPaint)
 
-        // Compact, razor-sharp Code 128 Barcode (matching Photo 2 proportions)
         val cleanAwb = awb.trim()
         val barcodeTopY = frameTopY + 16f
         val barcodeHeight = 96
@@ -106,7 +101,6 @@ object LabelRenderer {
         )
         canvas.drawBitmap(barcodeBitmap, contentLeft, barcodeTopY, null)
 
-        // "Nomor Resi <AWB>" line right below the barcode (matching Photo 2)
         val resiTextY = barcodeTopY + barcodeHeight + 30f
         val resiPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
@@ -116,11 +110,9 @@ object LabelRenderer {
         val formattedAwb = formatAwbReadable(cleanAwb)
         canvas.drawText("Nomor Resi $formattedAwb", contentLeft, resiTextY, resiPaint)
 
-        // Divider 1 below Nomor Resi
         var currentY = resiTextY + 16f
         canvas.drawLine(leftX, currentY, rightX, currentY, linePaint)
 
-        // PENERIMA / BUYER / SHIPPER section
         val fullContentWidth = (contentRight - contentLeft).toInt()
         val bodyTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
@@ -147,19 +139,16 @@ object LabelRenderer {
             canvas.drawLine(leftX, currentY, rightX, currentY, linePaint)
         }
 
-        // Bottom-right QR Code matching Photo 2 reference
         val qrSize = 132
         val qrLeft = contentRight - qrSize
         val qrTop = bottomY - qrSize - 12f
         val qrBitmap = Code128Generator.generateQrCodeBitmap(cleanAwb, qrSize)
         canvas.drawBitmap(qrBitmap, qrLeft, qrTop, null)
 
-        // ALAMAT section on the left (wrapped cleanly so it never collides with the QR code on bottom-right)
         if (address.isNotBlank()) {
             currentY += 14f
             val addressMaxWidth = (qrLeft - contentLeft - 14f).toInt()
-            val alamatText = "ALAMAT:
-${address.trim().uppercase()}"
+            val alamatText = "ALAMAT:\n${address.trim().uppercase()}"
             val addrLayout = StaticLayout.Builder
                 .obtain(alamatText, 0, alamatText.length, bodyTextPaint, addressMaxWidth)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
@@ -176,9 +165,6 @@ ${address.trim().uppercase()}"
         return bitmap
     }
 
-    /**
-     * Groups long numeric AWBs into readable blocks like Photo 2 ("110 047 289 473 99")
-     */
     private fun formatAwbReadable(raw: String): String {
         val digitsOnly = raw.filter { !it.isWhitespace() }
         if (digitsOnly.length == 14 && digitsOnly.all { it.isDigit() }) {

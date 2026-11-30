@@ -32,7 +32,6 @@ object Code128Generator {
         val cleanText = content.trim().filter { it.code in 32..126 }
         val encodedValues = mutableListOf<Int>()
 
-        // Use high-density Code 128C when input is purely numeric with even length (e.g. 14-digit Anteraja AWB)
         val isEvenDigits = cleanText.length >= 4 &&
             cleanText.length % 2 == 0 &&
             cleanText.all { it.isDigit() }
@@ -64,7 +63,6 @@ object Code128Generator {
         }
 
         val modules = mutableListOf<Int>()
-        // Standard 10-module leading quiet zone for reliable scanning
         repeat(10) { modules.add(0) }
 
         for (codeVal in encodedValues) {
@@ -78,10 +76,8 @@ object Code128Generator {
             }
         }
 
-        // Standard 10-module trailing quiet zone
         repeat(10) { modules.add(0) }
 
-        // Snap module width to exact integer pixels so bars are razor-sharp and never blurry
         val pxPerModule = maxOf(1, minOf(3, maxWidth / modules.size))
         val actualWidth = pxPerModule * modules.size
 
