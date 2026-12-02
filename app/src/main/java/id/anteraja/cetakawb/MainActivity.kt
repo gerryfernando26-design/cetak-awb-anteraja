@@ -36,8 +36,11 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 
 class MainActivity : AppCompatActivity() {
 
@@ -171,6 +174,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val galleryPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri == null) {
+            Toast.makeText(this, "Pemilihan gambar dari galeri dibatalkan.", Toast.LENGTH_SHORT).show()
+            return@registerForActivityResult
+        }
+        handleSelectedGalleryImage(uri)
+    }
+
     private val cameraPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
@@ -255,7 +268,24 @@ class MainActivity : AppCompatActivity() {
         updateHistoryButtonCount()
 
         btnCheckUpdate.setOnClickListener {
-            AppUpdater.checkForUpdates(this, lifecycleScope, manualCheck = true)
+            btnCheckUpdate.text = "MENGECEK..."
+            AppUpdater.checkForUpdates(
+                this,
+                lifecycleScope,
+                manualCheck = true
+            ) { hasUpdate, isLatest ->
+                when {
+                    hasUpdate -> {
+                        btnCheckUpdate.text = "UPDATE TERSEDIA"
+                    }
+                    isLatest -> {
+                        btnCheckUpdate.text = "Aplikasi Anda Terbaru"
+                    }
+                    else -> {
+                        btnCheckUpdate.text = "CEK UPDATE"
+                    }
+                }
+            }
         }
 
         // Cek pembaruan otomatis secara senyap saat aplikasi dibuka
@@ -290,11 +320,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnFotoAwb.setOnClickListener {
-            requestCameraAndRun(CameraAction.OCR_AWB)
+            showImageSourcePicker(CameraAction.OCR_AWB)
         }
 
         btnFotoAlamat.setOnClickListener {
-            requestCameraAndRun(CameraAction.OCR_ALAMAT)
+            showImageSourcePicker(CameraAction.OCR_ALAMAT)
         }
 
         btnClear.setOnClickListener {
@@ -419,6 +449,67 @@ class MainActivity : AppCompatActivity() {
 
         etAwb.requestFocus()
         Toast.makeText(this, "Semua kolom berhasil dihapus.", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showImageSourcePicker(action: CameraAction) {
+        pendingCameraAction = action
+        val dialogTitle = if (action == CameraAction.OCR_AWB) {
+            "Pilih Sumber Foto Nomer AWB"
+        } else {
+            "Pilih Sumber Foto Alamat"
+        }
+        val options = arrayOf(
+            "Ambil Foto (Kamera)",
+            "Upload Gambar dari Galeri"
+        )
+        AlertDialog.Builder(this)
+            .setTitle(dialogTitle)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> requestCameraAndRun(action)
+                    1 -> galleryPickerLauncher.launch("image/*")
+                }
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun handleSelectedGalleryImage(uri: Uri) {
+        lifecycleScope.launch {
+            val copiedFile = withContext(Dispatchers.IO) {
+                try {
+                    val tempFile = File.createTempFile("ocr_gallery_", ".jpg", cacheDir)
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(tempFile).use { output ->
+                            input.copyTo(output)
+                        }
+                    } ?: return@withContext null
+                    if (tempFile.exists() && tempFile.length() > 0L) tempFile else null
+                } catch (_: Exception) {
+                    null
+                }
+            }
+
+            if (copiedFile == null) {
+                Toast.makeText(
+                    this@MainActivity,
+                    "Gagal memuat gambar dari galeri.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@launch
+            }
+
+            val hint = if (pendingCameraAction == CameraAction.OCR_AWB) {
+                "Crop Teks Nomer AWB lalu tekan GUNAKAN CROP"
+            } else {
+                "Crop Teks Alamat lalu tekan GUNAKAN CROP"
+            }
+            val cropIntent = Intent(this@MainActivity, CropImageActivity::class.java).apply {
+                putExtra(CropImageActivity.EXTRA_SOURCE_PATH, copiedFile.absolutePath)
+                putExtra(CropImageActivity.EXTRA_CROP_HINT, hint)
+            }
+            cropImageLauncher.launch(cropIntent)
+        }
     }
 
     private fun requestCameraAndRun(action: CameraAction) {

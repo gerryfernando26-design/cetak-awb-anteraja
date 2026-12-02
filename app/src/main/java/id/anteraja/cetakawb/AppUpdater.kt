@@ -62,12 +62,13 @@ object AppUpdater {
     fun checkForUpdates(
         activity: Activity,
         scope: CoroutineScope,
-        manualCheck: Boolean
+        manualCheck: Boolean,
+        onCheckComplete: ((hasUpdate: Boolean, isLatest: Boolean) -> Unit)? = null
     ) {
         if (manualCheck) {
             Toast.makeText(
                 activity,
-                "Memeriksa pembaruan dari GitHub...",
+                "Memeriksa pembaruan...",
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -80,17 +81,34 @@ object AppUpdater {
             if (activity.isFinishing || activity.isDestroyed) return@launch
 
             result.onSuccess { release ->
+                if (release == null) {
+                    onCheckComplete?.invoke(false, true)
+                    if (manualCheck) {
+                        Toast.makeText(
+                            activity,
+                            "Aplikasi Anda Terbaru",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    return@onSuccess
+                }
+
                 val (currentCode, currentName) = getInstalledVersion(activity)
                 if (isRemoteNewer(release, currentCode, currentName)) {
+                    onCheckComplete?.invoke(true, false)
                     showUpdateAvailableDialog(activity, scope, release, currentName, currentCode)
-                } else if (manualCheck) {
-                    Toast.makeText(
-                        activity,
-                        "Aplikasi sudah versi terbaru (v$currentName Build $currentCode).",
-                        Toast.LENGTH_LONG
-                    ).show()
+                } else {
+                    onCheckComplete?.invoke(false, true)
+                    if (manualCheck) {
+                        Toast.makeText(
+                            activity,
+                            "Aplikasi Anda Terbaru",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
             }.onFailure { err ->
+                onCheckComplete?.invoke(false, false)
                 if (manualCheck) {
                     Toast.makeText(
                         activity,
@@ -111,28 +129,24 @@ object AppUpdater {
                 @Suppress("DEPRECATION")
                 pInfo.versionCode.toLong()
             }
-            val name = pInfo.versionName ?: "6.1"
+            val name = pInfo.versionName ?: "6.2"
             Pair(code, name)
         } catch (_: Exception) {
-            Pair(9L, "6.1")
+            Pair(10L, "6.2")
         }
     }
 
-    private fun fetchLatestRelease(): Result<ReleaseInfo> {
+    private fun fetchLatestRelease(): Result<ReleaseInfo?> {
         return try {
             val latestResponse = httpGetString(LATEST_RELEASE_API)
             val releaseJson = if (latestResponse != null) {
                 JSONObject(latestResponse)
             } else {
                 val listResponse = httpGetString(RELEASES_LIST_API)
-                    ?: return Result.failure(
-                        Exception("Belum ada rilis publik ditemukan di GitHub ($GITHUB_OWNER/$GITHUB_REPO).")
-                    )
+                    ?: return Result.success(null)
                 val arr = JSONArray(listResponse)
                 if (arr.length() == 0) {
-                    return Result.failure(
-                        Exception("Belum ada rilis aplikasi di GitHub.")
-                    )
+                    return Result.success(null)
                 }
                 arr.getJSONObject(0)
             }
@@ -286,7 +300,12 @@ object AppUpdater {
             .setPositiveButton("UPDATE SEKARANG") { _, _ ->
                 val downloadUrl = release.apkDownloadUrl
                 if (!downloadUrl.isNullOrBlank()) {
-                    downloadAndInstallApk(activity, scope, downloadUrl, release.apkFileName ?: "CetakAWB-update.apk")
+                    downloadAndInstallApk(
+                        activity,
+                        scope,
+                        downloadUrl,
+                        release.apkFileName ?: "CetakAWB-update.apk"
+                    )
                 } else {
                     val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(release.htmlUrl))
                     activity.startActivity(browserIntent)
