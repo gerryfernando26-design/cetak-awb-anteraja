@@ -22,6 +22,7 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,12 +47,18 @@ class MainActivity : AppCompatActivity() {
         OCR_ALAMAT
     }
 
+    private lateinit var btnHistory: LinearLayout
+    private lateinit var tvHistoryBtnLabel: TextView
+    private lateinit var rgBarcodeType: RadioGroup
+    private lateinit var rbCode128: RadioButton
+    private lateinit var rbItf: RadioButton
     private lateinit var etAwb: EditText
     private lateinit var btnScanAwb: LinearLayout
     private lateinit var btnFotoAwb: LinearLayout
     private lateinit var etBuyer: EditText
     private lateinit var btnFotoAlamat: LinearLayout
     private lateinit var etAlamat: EditText
+    private lateinit var btnClear: Button
     private lateinit var btnBuat: Button
     private lateinit var tvPreviewPlaceholder: TextView
     private lateinit var ivLabelPreview: ImageView
@@ -67,10 +74,52 @@ class MainActivity : AppCompatActivity() {
     private var lastAwb: String = ""
     private var lastBuyer: String = ""
     private var lastAlamat: String = ""
+    private var lastBarcodeType: BarcodeType = BarcodeType.CODE_128
 
     private var pendingCameraAction: CameraAction = CameraAction.SCAN_BARCODE
     private var ocrPhotoUri: Uri? = null
     private var ocrPhotoFile: File? = null
+
+    private val historyLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        updateHistoryButtonCount()
+        syncPrinterStatusFromHolder()
+        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+            val data = result.data!!
+            val selAwb = data.getStringExtra(HistoryActivity.EXTRA_SELECTED_AWB).orEmpty()
+            val selBuyer = data.getStringExtra(HistoryActivity.EXTRA_SELECTED_BUYER).orEmpty()
+            val selAlamat = data.getStringExtra(HistoryActivity.EXTRA_SELECTED_ALAMAT).orEmpty()
+            val selType = BarcodeType.fromCode(
+                data.getStringExtra(HistoryActivity.EXTRA_SELECTED_BARCODE_TYPE)
+            )
+            val selPrePrinted = data.getBooleanExtra(HistoryActivity.EXTRA_SELECTED_PREPRINTED, true)
+
+            etAwb.setText(selAwb)
+            etAwb.setSelection(selAwb.length)
+            etBuyer.setText(selBuyer)
+            etAlamat.setText(selAlamat)
+            cbPrePrintedHeader.isChecked = selPrePrinted
+            if (selType == BarcodeType.ITF) {
+                rbItf.isChecked = true
+            } else {
+                rbCode128.isChecked = true
+            }
+
+            if (selAwb.isNotEmpty()) {
+                lastAwb = selAwb
+                lastBuyer = selBuyer
+                lastAlamat = selAlamat
+                lastBarcodeType = selType
+                renderAndDisplayBitmap(selAwb, selBuyer, selAlamat, selType)
+                Toast.makeText(
+                    this,
+                    "Data resi $selAwb dimuat dari History.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
 
     private val barcodeScanLauncher = registerForActivityResult(ScanContract()) { result ->
         val scannedContents = result.contents?.trim()
@@ -155,8 +204,13 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        printerManager = BluetoothPrinterManager(this)
+        printerManager = PrinterHolder.getManager(this)
 
+        btnHistory = findViewById(R.id.btnHistory)
+        tvHistoryBtnLabel = findViewById(R.id.tvHistoryBtnLabel)
+        rgBarcodeType = findViewById(R.id.rgBarcodeType)
+        rbCode128 = findViewById(R.id.rbCode128)
+        rbItf = findViewById(R.id.rbItf)
         val tvLabelAwb = findViewById<TextView>(R.id.tvLabelAwb)
         etAwb = findViewById(R.id.etAwb)
         btnScanAwb = findViewById(R.id.btnScanAwb)
@@ -164,6 +218,7 @@ class MainActivity : AppCompatActivity() {
         etBuyer = findViewById(R.id.etBuyer)
         btnFotoAlamat = findViewById(R.id.btnFotoAlamat)
         etAlamat = findViewById(R.id.etAlamat)
+        btnClear = findViewById(R.id.btnClear)
         btnBuat = findViewById(R.id.btnBuat)
         tvPreviewPlaceholder = findViewById(R.id.tvPreviewPlaceholder)
         ivLabelPreview = findViewById(R.id.ivLabelPreview)
@@ -188,10 +243,34 @@ class MainActivity : AppCompatActivity() {
             }
             tvAppVersion.text = "Versi Aplikasi ${pInfo.versionName} (Build $vCode)"
         } catch (_: Exception) {
-            tvAppVersion.text = "Versi Aplikasi 4.0"
+            tvAppVersion.text = "Versi Aplikasi 5.0"
         }
 
-        updatePrinterStatusUi(connectedName = null)
+        syncPrinterStatusFromHolder()
+        updateHistoryButtonCount()
+
+        btnHistory.setOnClickListener {
+            PrinterHolder.useEscPosProtocol = rbEscPos.isChecked
+            val intent = Intent(this, HistoryActivity::class.java)
+            historyLauncher.launch(intent)
+        }
+
+        rgBarcodeType.setOnCheckedChangeListener { _, _ ->
+            if (lastAwb.isNotEmpty()) {
+                val selectedType = getSelectedBarcodeType()
+                if (selectedType == BarcodeType.ITF && !lastAwb.all { it.isDigit() }) {
+                    Toast.makeText(
+                        this,
+                        "Jenis barcode ITF hanya mendukung angka (0-9).",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    rbCode128.isChecked = true
+                    return@setOnCheckedChangeListener
+                }
+                lastBarcodeType = selectedType
+                renderAndDisplayBitmap(lastAwb, lastBuyer, lastAlamat, selectedType)
+            }
+        }
 
         btnScanAwb.setOnClickListener {
             requestCameraAndRun(CameraAction.SCAN_BARCODE)
@@ -205,14 +284,22 @@ class MainActivity : AppCompatActivity() {
             requestCameraAndRun(CameraAction.OCR_ALAMAT)
         }
 
+        btnClear.setOnClickListener {
+            clearAllInputs()
+        }
+
         btnBuat.setOnClickListener {
             generateLabelPreview()
         }
 
         cbPrePrintedHeader.setOnCheckedChangeListener { _, _ ->
             if (lastAwb.isNotEmpty()) {
-                renderAndDisplayBitmap(lastAwb, lastBuyer, lastAlamat)
+                renderAndDisplayBitmap(lastAwb, lastBuyer, lastAlamat, lastBarcodeType)
             }
+        }
+
+        rbEscPos.setOnCheckedChangeListener { _, isChecked ->
+            PrinterHolder.useEscPosProtocol = isChecked
         }
 
         tvHubungkanPrinter.setOnClickListener {
@@ -271,6 +358,40 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateHistoryButtonCount()
+        syncPrinterStatusFromHolder()
+    }
+
+    private fun getSelectedBarcodeType(): BarcodeType {
+        return if (rbItf.isChecked) BarcodeType.ITF else BarcodeType.CODE_128
+    }
+
+    private fun updateHistoryButtonCount() {
+        val count = HistoryStorage.getAll(this).size
+        tvHistoryBtnLabel.text = if (count > 0) "HISTORY ($count)" else "HISTORY"
+    }
+
+    private fun clearAllInputs() {
+        etAwb.setText("")
+        etAwb.error = null
+        etBuyer.setText("")
+        etAlamat.setText("")
+
+        lastAwb = ""
+        lastBuyer = ""
+        lastAlamat = ""
+        currentLabelBitmap = null
+
+        ivLabelPreview.setImageBitmap(null)
+        ivLabelPreview.visibility = View.GONE
+        tvPreviewPlaceholder.visibility = View.VISIBLE
+
+        etAwb.requestFocus()
+        Toast.makeText(this, "Semua kolom berhasil dihapus.", Toast.LENGTH_SHORT).show()
     }
 
     private fun requestCameraAndRun(action: CameraAction) {
@@ -422,35 +543,60 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        val selectedType = getSelectedBarcodeType()
+        if (selectedType == BarcodeType.ITF && !awbInput.all { it.isDigit() }) {
+            etAwb.error = "Barcode ITF hanya menerima angka (0-9)!"
+            etAwb.requestFocus()
+            return
+        }
+
         val buyerInput = etBuyer.text.toString().trim()
         val alamatInput = etAlamat.text.toString().trim()
 
         lastAwb = awbInput
         lastBuyer = buyerInput
         lastAlamat = alamatInput
+        lastBarcodeType = selectedType
 
-        renderAndDisplayBitmap(awbInput, buyerInput, alamatInput)
+        renderAndDisplayBitmap(awbInput, buyerInput, alamatInput, selectedType)
+
+        // Automatically record to History
+        HistoryStorage.addRecord(
+            context = this,
+            awb = awbInput,
+            buyer = buyerInput,
+            alamat = alamatInput,
+            barcodeType = selectedType,
+            prePrintedHeader = cbPrePrintedHeader.isChecked
+        )
+        updateHistoryButtonCount()
 
         if (!printerManager.isConnected()) {
             Toast.makeText(
                 this,
-                "Label 80x100mm dibuat! Klik HUBUNGKAN PRINTER / BTP sebelum mencetak.",
+                "Label (${selectedType.label}) dibuat & tersimpan ke History! Hubungkan printer sebelum mencetak.",
                 Toast.LENGTH_LONG
             ).show()
         } else {
             Toast.makeText(
                 this,
-                "Label 80x100mm siap! Silakan klik CETAK.",
+                "Label (${selectedType.label}) siap & tersimpan ke History!",
                 Toast.LENGTH_SHORT
             ).show()
         }
     }
 
-    private fun renderAndDisplayBitmap(awb: String, buyer: String, alamat: String) {
+    private fun renderAndDisplayBitmap(
+        awb: String,
+        buyer: String,
+        alamat: String,
+        barcodeType: BarcodeType
+    ) {
         val bitmap = LabelRenderer.renderLabelBitmap(
             awb = awb,
             buyerName = buyer,
             address = alamat,
+            barcodeType = barcodeType,
             leaveSpaceForPrePrintedHeader = cbPrePrintedHeader.isChecked
         )
         currentLabelBitmap = bitmap
@@ -555,7 +701,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun syncPrinterStatusFromHolder() {
+        if (printerManager.isConnected() && !PrinterHolder.connectedPrinterName.isNullOrBlank()) {
+            updatePrinterStatusUi(PrinterHolder.connectedPrinterName)
+        } else {
+            updatePrinterStatusUi(null)
+        }
+    }
+
     private fun updatePrinterStatusUi(connectedName: String?) {
+        PrinterHolder.connectedPrinterName = connectedName
         if (connectedName != null) {
             tvStatusPrinter.text = "STATUS : PRINTER TELAH TERHUBUNG ($connectedName)"
             tvStatusPrinter.setTextColor(Color.parseColor("#008000"))
@@ -563,10 +718,5 @@ class MainActivity : AppCompatActivity() {
             tvStatusPrinter.text = "STATUS : PRINTER BELUM TERHUBUNG"
             tvStatusPrinter.setTextColor(Color.parseColor("#9400D3"))
         }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        printerManager.disconnect()
     }
 }

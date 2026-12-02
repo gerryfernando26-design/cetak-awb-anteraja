@@ -11,39 +11,130 @@
         android:orientation="vertical"
         android:padding="18dp">
 
+        <!-- Header Top Row: Logo Anteraja (Kiri) + Tombol HISTORY (Kanan) -->
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <ImageView
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:contentDescription="Logo Anteraja"
-                android:src="@drawable/ic_anteraja_logo" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:contentDescription="Logo Anteraja"
+                    android:src="@drawable/ic_anteraja_logo" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="anteraja"
+                    android:textColor="#000000"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Tombol Menu HISTORY -->
+            <LinearLayout
+                android:id="@+id/btnHistory"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_btn_history"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="Menu History"
+                    android:src="@drawable/ic_history" />
+
+                <TextView
+                    android:id="@+id/tvHistoryBtnLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:text="HISTORY"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Judul Aplikasi Center: CETAK AWB -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="14dp"
+            android:gravity="center"
+            android:text="CETAK AWB"
+            android:textColor="#000000"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <!-- Pilihan Jenis Barcode: Code 128 / ITF -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:background="#F5F5F5"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="4dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="anteraja"
+                android:text="Jenis Barcode :"
                 android:textColor="#000000"
-                android:textSize="22sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
+
+            <RadioGroup
+                android:id="@+id/rgBarcodeType"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:orientation="horizontal">
+
+                <RadioButton
+                    android:id="@+id/rbCode128"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:checked="true"
+                    android:text="Code 128"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <RadioButton
+                    android:id="@+id/rbItf"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="ITF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </RadioGroup>
         </LinearLayout>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="16dp"
-            android:gravity="end"
-            android:text="CETAK AWB ANTERAJA"
-            android:textColor="#000000"
-            android:textSize="26sp"
-            android:textStyle="bold" />
-
+        <!-- Input 1: Masukan Nomer AWB + Tombol SCAN + Tombol FOTO (Crop + OCR Teks) -->
         <TextView
             android:id="@+id/tvLabelAwb"
             android:layout_width="wrap_content"
@@ -77,6 +168,7 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
+            <!-- Tombol SCAN Barcode / QR -->
             <LinearLayout
                 android:id="@+id/btnScanAwb"
                 android:layout_width="wrap_content"
@@ -106,6 +198,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <!-- Tombol FOTO (Crop + OCR Teks AWB) -->
             <LinearLayout
                 android:id="@+id/btnFotoAwb"
                 android:layout_width="wrap_content"
@@ -136,6 +229,7 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Input 2: Masukan Nama Buyer/Shipper -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -166,6 +260,7 @@
             android:textColor="#000000"
             android:textSize="15sp" />
 
+        <!-- Input 3: Masukan Alamat + Tombol FOTO ALAMAT (Crop + OCR Teks Otomatis) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -195,6 +290,7 @@
                     android:textSize="10sp" />
             </LinearLayout>
 
+            <!-- Tombol FOTO ALAMAT -->
             <LinearLayout
                 android:id="@+id/btnFotoAlamat"
                 android:layout_width="wrap_content"
@@ -238,16 +334,29 @@
             android:textColorHint="#888888"
             android:textSize="14sp" />
 
+        <!-- Baris Tombol CLEAR & BUAT -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:gravity="end">
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnClear"
+                android:layout_width="105dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_btn_clear"
+                android:text="CLEAR"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
             <Button
                 android:id="@+id/btnBuat"
                 android:layout_width="115dp"
                 android:layout_height="40dp"
+                android:layout_marginStart="10dp"
                 android:background="@drawable/bg_btn_buat"
                 android:text="BUAT"
                 android:textColor="#4CFF00"
@@ -255,6 +364,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- Kolom TAMPILAN (80mm x 100mm ratio 4:5) -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -295,6 +405,7 @@
                 android:visibility="gone" />
         </FrameLayout>
 
+        <!-- Tombol CETAK & Status Bluetooth -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -353,6 +464,7 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Pengaturan Kertas & Mode Printer (Presisi 80mm x 100mm) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -411,16 +523,28 @@
             </RadioGroup>
         </LinearLayout>
 
+        <!-- Versi Aplikasi & Credit di bagian bawah layar (tidak ikut tercetak di resi) -->
         <TextView
             android:id="@+id/tvAppVersion"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:layout_marginBottom="4dp"
             android:gravity="center"
-            android:text="Versi Aplikasi 4.0 (Build 6)"
+            android:text="Versi Aplikasi 5.0 (Build 7)"
             android:textColor="#777777"
             android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/tvAppCredit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="4dp"
+            android:gravity="center"
+            android:text="by Fernando-Duovin"
+            android:textColor="#666666"
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
     </LinearLayout>
 </ScrollView>

@@ -1,8 +1,11 @@
-# Aplikasi Android: Cetak AWB Anteraja v4.0
+# Aplikasi Android: Cetak AWB v5.0 (by Fernando-Duovin)
 
-Pembaruan v4.0:
-- Fitur **Crop Foto Interaktif** tepat setelah pengambilan foto (baik untuk **FOTO** Nomer AWB maupun **FOTO ALAMAT**) agar pembacaan teks OCR fokus pada area yang dipilih.
-- Cetakan alamat menggunakan font **Arial / Sans-Serif Bold** dengan kontras tinggi agar setiap huruf tercetak tebal dan jelas.
-- Posisi **Barcode** rata tengah (*center*) dengan batang piksel tajam, dan nomor resi dicetak tepat di tengah bawah barcode tanpa tulisan "Nomor Resi".
-- Menampilkan **Versi Aplikasi 4.0** di bagian bawah layar aplikasi (tidak ikut masuk saat cetak resi).
-- Ikon aplikasi diperbarui menggunakan logo resmi **anteraja**.
+Pembaruan v5.0 (Build 7):
+- Pilihan **Jenis Barcode**: **Code 128** dan **ITF** (Interleaved 2 of 5) dengan garis piksel tajam.
+- Tombol **CLEAR** di samping tombol **BUAT** untuk menghapus semua kolom input & pratinjau sekaligus.
+- Menu **HISTORY** untuk merekam seluruh resi yang sudah dibuat, lengkap dengan:
+  - **Kolom Cari** (mencari No AWB, Nama, Alamat, atau Tanggal).
+  - **Filter Urutkan** berdasarkan **Tanggal** (Terbaru/Terlama), **Nama** (A-Z / Z-A), dan **No AWB** (A-Z / Z-A).
+  - Tombol **PILIH** dan **CETAK ULANG** langsung dari halaman History.
+- Judul atas diubah menjadi **CETAK AWB** dengan posisi rata tengah (*center*).
+- Keterangan versi aplikasi beserta kredit **by Fernando-Duovin** di bagian bawah tampilan aplikasi.
