@@ -1,11 +1,9 @@
-# Aplikasi Android: Cetak AWB v5.0 (by Fernando-Duovin)
+# Aplikasi Android: CETAK AWB v6.0 (by Fernando-Duovin)
 
-Pembaruan v5.0 (Build 7):
-- Pilihan **Jenis Barcode**: **Code 128** dan **ITF** (Interleaved 2 of 5) dengan garis piksel tajam.
-- Tombol **CLEAR** di samping tombol **BUAT** untuk menghapus semua kolom input & pratinjau sekaligus.
-- Menu **HISTORY** untuk merekam seluruh resi yang sudah dibuat, lengkap dengan:
-  - **Kolom Cari** (mencari No AWB, Nama, Alamat, atau Tanggal).
-  - **Filter Urutkan** berdasarkan **Tanggal** (Terbaru/Terlama), **Nama** (A-Z / Z-A), dan **No AWB** (A-Z / Z-A).
-  - Tombol **PILIH** dan **CETAK ULANG** langsung dari halaman History.
-- Judul atas diubah menjadi **CETAK AWB** dengan posisi rata tengah (*center*).
-- Keterangan versi aplikasi beserta kredit **by Fernando-Duovin** di bagian bawah tampilan aplikasi.
+Pembaruan v6.0 (Build 8):
+- Ikon aplikasi diperbarui menggunakan ikon printer Wi-Fi & Bluetooth.
+- Nama aplikasi diubah menjadi **CETAK AWB**.
+- Logo bagian kiri atas halaman utama diganti dengan logo **FD**.
+- Jenis barcode default diatur ke **ITF** (tersedia juga opsi **Code 128**).
+- Riwayat (**HISTORY**) hanya dicatat setelah tombol **CETAK** ditekan dan resi berhasil tercetak.
+- Halaman **HISTORY** dilengkapi kotak ceklis per item, opsi **Pilih Semua**, serta tombol **HAPUS TERPILIH** untuk menghapus data yang dicentang saja tanpa menghapus seluruh riwayat.

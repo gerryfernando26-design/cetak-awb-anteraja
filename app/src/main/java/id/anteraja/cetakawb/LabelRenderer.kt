@@ -21,7 +21,7 @@ object LabelRenderer {
         awb: String,
         buyerName: String,
         address: String,
-        barcodeType: BarcodeType = BarcodeType.CODE_128,
+        barcodeType: BarcodeType = BarcodeType.ITF,
         leaveSpaceForPrePrintedHeader: Boolean = true
     ): Bitmap {
         val bitmap = Bitmap.createBitmap(LABEL_WIDTH_PX, LABEL_HEIGHT_PX, Bitmap.Config.ARGB_8888)
@@ -93,7 +93,6 @@ object LabelRenderer {
 
         canvas.drawRect(leftX, frameTopY, rightX, bottomY, borderPaint)
 
-        // Centered, razor-sharp Barcode (Code 128 or ITF)
         val cleanAwb = awb.trim()
         val barcodeTopY = frameTopY + 16f
         val barcodeHeight = 106
@@ -112,7 +111,6 @@ object LabelRenderer {
         }
         canvas.drawBitmap(barcodeBitmap, barcodeLeftX, barcodeTopY, sharpBitmapPaint)
 
-        // Centered AWB Number directly below barcode (without "Nomor Resi")
         val awbTextY = barcodeTopY + barcodeHeight + 30f
         val awbTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK

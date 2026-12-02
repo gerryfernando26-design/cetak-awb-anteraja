@@ -50,8 +50,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnHistory: LinearLayout
     private lateinit var tvHistoryBtnLabel: TextView
     private lateinit var rgBarcodeType: RadioGroup
-    private lateinit var rbCode128: RadioButton
     private lateinit var rbItf: RadioButton
+    private lateinit var rbCode128: RadioButton
     private lateinit var etAwb: EditText
     private lateinit var btnScanAwb: LinearLayout
     private lateinit var btnFotoAwb: LinearLayout
@@ -74,7 +74,7 @@ class MainActivity : AppCompatActivity() {
     private var lastAwb: String = ""
     private var lastBuyer: String = ""
     private var lastAlamat: String = ""
-    private var lastBarcodeType: BarcodeType = BarcodeType.CODE_128
+    private var lastBarcodeType: BarcodeType = BarcodeType.ITF
 
     private var pendingCameraAction: CameraAction = CameraAction.SCAN_BARCODE
     private var ocrPhotoUri: Uri? = null
@@ -100,10 +100,10 @@ class MainActivity : AppCompatActivity() {
             etBuyer.setText(selBuyer)
             etAlamat.setText(selAlamat)
             cbPrePrintedHeader.isChecked = selPrePrinted
-            if (selType == BarcodeType.ITF) {
-                rbItf.isChecked = true
-            } else {
+            if (selType == BarcodeType.CODE_128) {
                 rbCode128.isChecked = true
+            } else {
+                rbItf.isChecked = true
             }
 
             if (selAwb.isNotEmpty()) {
@@ -209,8 +209,8 @@ class MainActivity : AppCompatActivity() {
         btnHistory = findViewById(R.id.btnHistory)
         tvHistoryBtnLabel = findViewById(R.id.tvHistoryBtnLabel)
         rgBarcodeType = findViewById(R.id.rgBarcodeType)
-        rbCode128 = findViewById(R.id.rbCode128)
         rbItf = findViewById(R.id.rbItf)
+        rbCode128 = findViewById(R.id.rbCode128)
         val tvLabelAwb = findViewById<TextView>(R.id.tvLabelAwb)
         etAwb = findViewById(R.id.etAwb)
         btnScanAwb = findViewById(R.id.btnScanAwb)
@@ -243,8 +243,12 @@ class MainActivity : AppCompatActivity() {
             }
             tvAppVersion.text = "Versi Aplikasi ${pInfo.versionName} (Build $vCode)"
         } catch (_: Exception) {
-            tvAppVersion.text = "Versi Aplikasi 5.0"
+            tvAppVersion.text = "Versi Aplikasi 6.0"
         }
+
+        // ITF selected as default
+        rbItf.isChecked = true
+        lastBarcodeType = BarcodeType.ITF
 
         syncPrinterStatusFromHolder()
         updateHistoryButtonCount()
@@ -258,7 +262,8 @@ class MainActivity : AppCompatActivity() {
         rgBarcodeType.setOnCheckedChangeListener { _, _ ->
             if (lastAwb.isNotEmpty()) {
                 val selectedType = getSelectedBarcodeType()
-                if (selectedType == BarcodeType.ITF && !lastAwb.all { it.isDigit() }) {
+                val digitsOnly = lastAwb.filter { !it.isWhitespace() }
+                if (selectedType == BarcodeType.ITF && !digitsOnly.all { it.isDigit() }) {
                     Toast.makeText(
                         this,
                         "Jenis barcode ITF hanya mendukung angka (0-9).",
@@ -343,9 +348,20 @@ class MainActivity : AppCompatActivity() {
                 btnCetak.text = "CETAK"
 
                 if (result.isSuccess) {
+                    // Record to History ONLY after CETAK is pressed and AWB is successfully printed
+                    HistoryStorage.addRecord(
+                        context = this@MainActivity,
+                        awb = lastAwb,
+                        buyer = lastBuyer,
+                        alamat = lastAlamat,
+                        barcodeType = lastBarcodeType,
+                        prePrintedHeader = cbPrePrintedHeader.isChecked
+                    )
+                    updateHistoryButtonCount()
+
                     Toast.makeText(
                         this@MainActivity,
-                        "Berhasil mencetak label 80mm x 100mm ($lastAwb)!",
+                        "Berhasil mencetak label ($lastAwb) & tersimpan ke History!",
                         Toast.LENGTH_SHORT
                     ).show()
                 } else {
@@ -367,7 +383,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun getSelectedBarcodeType(): BarcodeType {
-        return if (rbItf.isChecked) BarcodeType.ITF else BarcodeType.CODE_128
+        return if (rbCode128.isChecked) BarcodeType.CODE_128 else BarcodeType.ITF
     }
 
     private fun updateHistoryButtonCount() {
@@ -385,6 +401,8 @@ class MainActivity : AppCompatActivity() {
         lastBuyer = ""
         lastAlamat = ""
         currentLabelBitmap = null
+        rbItf.isChecked = true
+        lastBarcodeType = BarcodeType.ITF
 
         ivLabelPreview.setImageBitmap(null)
         ivLabelPreview.visibility = View.GONE
@@ -544,7 +562,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         val selectedType = getSelectedBarcodeType()
-        if (selectedType == BarcodeType.ITF && !awbInput.all { it.isDigit() }) {
+        val digitsOnly = awbInput.filter { !it.isWhitespace() }
+        if (selectedType == BarcodeType.ITF && !digitsOnly.all { it.isDigit() }) {
             etAwb.error = "Barcode ITF hanya menerima angka (0-9)!"
             etAwb.requestFocus()
             return
@@ -560,27 +579,16 @@ class MainActivity : AppCompatActivity() {
 
         renderAndDisplayBitmap(awbInput, buyerInput, alamatInput, selectedType)
 
-        // Automatically record to History
-        HistoryStorage.addRecord(
-            context = this,
-            awb = awbInput,
-            buyer = buyerInput,
-            alamat = alamatInput,
-            barcodeType = selectedType,
-            prePrintedHeader = cbPrePrintedHeader.isChecked
-        )
-        updateHistoryButtonCount()
-
         if (!printerManager.isConnected()) {
             Toast.makeText(
                 this,
-                "Label (${selectedType.label}) dibuat & tersimpan ke History! Hubungkan printer sebelum mencetak.",
+                "Label (${selectedType.label}) dibuat! Hubungkan printer lalu tekan CETAK.",
                 Toast.LENGTH_LONG
             ).show()
         } else {
             Toast.makeText(
                 this,
-                "Label (${selectedType.label}) siap & tersimpan ke History!",
+                "Label (${selectedType.label}) siap! Tekan CETAK untuk mencetak.",
                 Toast.LENGTH_SHORT
             ).show()
         }

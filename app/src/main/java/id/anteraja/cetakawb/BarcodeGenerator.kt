@@ -49,8 +49,8 @@ object BarcodeGenerator {
         targetHeight: Int
     ): Bitmap {
         val modules = when (barcodeType) {
-            BarcodeType.CODE_128 -> buildCode128Modules(content)
             BarcodeType.ITF -> buildItfModules(content)
+            BarcodeType.CODE_128 -> buildCode128Modules(content)
         }
         return renderModulesToBitmap(modules, maxWidth, targetHeight)
     }
@@ -109,20 +109,17 @@ object BarcodeGenerator {
 
     private fun buildItfModules(content: String): List<Int> {
         val digitsOnly = content.filter { it.isDigit() }.ifEmpty { "00" }
-        // ITF requires an even number of digits; pad leading 0 if odd
         val evenDigits = if (digitsOnly.length % 2 == 1) "0$digitsOnly" else digitsOnly
 
         val modules = mutableListOf<Int>()
-        // Left quiet zone (10 modules)
         repeat(10) { modules.add(0) }
 
-        // ITF Start pattern: Narrow bar (1), Narrow space (0), Narrow bar (1), Narrow space (0)
+        // ITF Start: 1, 0, 1, 0
         modules.add(1)
         modules.add(0)
         modules.add(1)
         modules.add(0)
 
-        // Interleave digit pairs: first digit = bars, second digit = spaces
         var idx = 0
         while (idx < evenDigits.length) {
             val barDigit = evenDigits[idx].digitToInt()
@@ -137,12 +134,11 @@ object BarcodeGenerator {
             idx += 2
         }
 
-        // ITF Stop pattern: Wide bar (111), Narrow space (0), Narrow bar (1)
+        // ITF Stop: 111, 0, 1
         repeat(3) { modules.add(1) }
         modules.add(0)
         modules.add(1)
 
-        // Right quiet zone (10 modules)
         repeat(10) { modules.add(0) }
         return modules
     }

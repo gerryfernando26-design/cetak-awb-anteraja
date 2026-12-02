@@ -39,7 +39,7 @@ data class HistoryRecord(
             val timestamp = obj.optLong("timestamp", System.currentTimeMillis())
             val buyer = obj.optString("buyer", "")
             val alamat = obj.optString("alamat", "")
-            val barcodeType = BarcodeType.fromCode(obj.optString("barcodeType", "CODE_128"))
+            val barcodeType = BarcodeType.fromCode(obj.optString("barcodeType", "ITF"))
             val prePrintedHeader = obj.optBoolean("prePrintedHeader", true)
             return HistoryRecord(
                 id = id,

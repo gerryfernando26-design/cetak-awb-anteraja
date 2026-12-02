@@ -5,19 +5,27 @@
     android:layout_marginBottom="10dp"
     android:background="@drawable/bg_history_card"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="12dp">
 
-    <!-- Top Row: Date + Barcode Type Pill -->
+    <!-- Top Row: Checkbox + Date + Barcode Type Pill -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <CheckBox
+            android:id="@+id/cbHistorySelect"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="32dp"
+            android:minHeight="32dp" />
+
         <TextView
             android:id="@+id/tvHistoryDate"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
             android:text="02/12/2026 09:30"
             android:textColor="#555555"
@@ -33,7 +41,7 @@
             android:paddingTop="3dp"
             android:paddingEnd="8dp"
             android:paddingBottom="3dp"
-            android:text="CODE 128"
+            android:text="ITF"
             android:textColor="#0D6EFD"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -44,7 +52,8 @@
         android:id="@+id/tvHistoryAwb"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginStart="36dp"
+        android:layout_marginTop="2dp"
         android:text="11001234567890"
         android:textColor="#000000"
         android:textSize="17sp"
@@ -55,6 +64,7 @@
         android:id="@+id/tvHistoryBuyer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginStart="36dp"
         android:layout_marginTop="4dp"
         android:text="Nama: -"
         android:textColor="#222222"
@@ -66,6 +76,7 @@
         android:id="@+id/tvHistoryAlamat"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginStart="36dp"
         android:layout_marginTop="3dp"
         android:ellipsize="end"
         android:maxLines="3"
@@ -73,7 +84,7 @@
         android:textColor="#444444"
         android:textSize="12sp" />
 
-    <!-- Action Buttons: MUAT, CETAK ULANG, HAPUS -->
+    <!-- Action Buttons: PILIH & CETAK ULANG -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -82,23 +93,9 @@
         android:orientation="horizontal">
 
         <Button
-            android:id="@+id/btnHistoryDelete"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:background="@drawable/bg_btn_clear"
-            android:minWidth="72dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:text="HAPUS"
-            android:textColor="#FFFFFF"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <Button
             android:id="@+id/btnHistoryLoad"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
-            android:layout_marginStart="8dp"
             android:background="@drawable/bg_btn_buat"
             android:minWidth="86dp"
             android:paddingStart="12dp"

@@ -39,7 +39,6 @@ object HistoryStorage {
         val list = getAll(context)
         val now = System.currentTimeMillis()
 
-        // If the exact same entry already exists, replace it so the newest timestamp is kept without clutter
         list.removeAll {
             it.awb.equals(awb.trim(), ignoreCase = true) &&
                 it.buyer.equals(buyer.trim(), ignoreCase = true) &&
@@ -67,6 +66,13 @@ object HistoryStorage {
     fun deleteById(context: Context, id: String) {
         val list = getAll(context)
         list.removeAll { it.id == id }
+        saveAll(context, list)
+    }
+
+    fun deleteByIds(context: Context, ids: Set<String>) {
+        if (ids.isEmpty()) return
+        val list = getAll(context)
+        list.removeAll { ids.contains(it.id) }
         saveAll(context, list)
     }
 

@@ -10,6 +10,7 @@ import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.Spinner
 import android.widget.TextView
@@ -34,6 +35,9 @@ class HistoryActivity : AppCompatActivity() {
     private lateinit var etSearchHistory: EditText
     private lateinit var btnClearSearch: TextView
     private lateinit var spinnerSortHistory: Spinner
+    private lateinit var cbSelectAllHistory: CheckBox
+    private lateinit var tvSelectedCount: TextView
+    private lateinit var btnDeleteSelected: Button
     private lateinit var tvHistoryCount: TextView
     private lateinit var tvHistoryPrinterStatus: TextView
     private lateinit var rvHistory: RecyclerView
@@ -41,8 +45,10 @@ class HistoryActivity : AppCompatActivity() {
 
     private lateinit var adapter: HistoryAdapter
     private var allRecords: MutableList<HistoryRecord> = mutableListOf()
+    private var currentVisibleRecords: List<HistoryRecord> = emptyList()
     private var currentSortIndex: Int = 0
     private var currentQuery: String = ""
+    private var isUpdatingSelectAllCheckbox: Boolean = false
 
     private val sortOptions = listOf(
         "Tanggal (Terbaru)",
@@ -62,6 +68,9 @@ class HistoryActivity : AppCompatActivity() {
         etSearchHistory = findViewById(R.id.etSearchHistory)
         btnClearSearch = findViewById(R.id.btnClearSearch)
         spinnerSortHistory = findViewById(R.id.spinnerSortHistory)
+        cbSelectAllHistory = findViewById(R.id.cbSelectAllHistory)
+        tvSelectedCount = findViewById(R.id.tvSelectedCount)
+        btnDeleteSelected = findViewById(R.id.btnHistoryDeleteSelected)
         tvHistoryCount = findViewById(R.id.tvHistoryCount)
         tvHistoryPrinterStatus = findViewById(R.id.tvHistoryPrinterStatus)
         rvHistory = findViewById(R.id.rvHistory)
@@ -98,13 +107,50 @@ class HistoryActivity : AppCompatActivity() {
             onReprintClicked = { record ->
                 reprintRecordDirectly(record)
             },
-            onDeleteClicked = { record ->
-                confirmDeleteSingle(record)
+            onSelectionChanged = { selectedIds ->
+                updateSelectionUi(selectedIds)
             }
         )
 
         rvHistory.layoutManager = LinearLayoutManager(this)
         rvHistory.adapter = adapter
+
+        cbSelectAllHistory.setOnCheckedChangeListener { _, isChecked ->
+            if (isUpdatingSelectAllCheckbox) return@setOnCheckedChangeListener
+            if (isChecked) {
+                adapter.selectAllVisible()
+            } else {
+                adapter.clearSelection()
+            }
+        }
+
+        btnDeleteSelected.setOnClickListener {
+            val selectedIds = adapter.getSelectedIds()
+            if (selectedIds.isEmpty()) {
+                Toast.makeText(
+                    this,
+                    "Centang kotak ceklis pada riwayat yang ingin dihapus terlebih dahulu.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
+
+            AlertDialog.Builder(this)
+                .setTitle("Hapus Riwayat Terpilih?")
+                .setMessage("Hapus ${selectedIds.size} data riwayat yang dicentang?")
+                .setPositiveButton("HAPUS TERPILIH") { _, _ ->
+                    HistoryStorage.deleteByIds(this, selectedIds)
+                    adapter.clearSelection()
+                    loadRecordsFromStorage()
+                    Toast.makeText(
+                        this,
+                        "${selectedIds.size} riwayat terpilih berhasil dihapus.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                .setNegativeButton("Batal", null)
+                .show()
+        }
 
         etSearchHistory.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -134,6 +180,7 @@ class HistoryActivity : AppCompatActivity() {
                 .setMessage("Semua data riwayat resi yang tersimpan akan dihapus permanen.")
                 .setPositiveButton("HAPUS SEMUA") { _, _ ->
                     HistoryStorage.clearAll(this)
+                    adapter.clearSelection()
                     loadRecordsFromStorage()
                     Toast.makeText(this, "Semua riwayat berhasil dihapus.", Toast.LENGTH_SHORT).show()
                 }
@@ -142,6 +189,17 @@ class HistoryActivity : AppCompatActivity() {
         }
 
         loadRecordsFromStorage()
+    }
+
+    private fun updateSelectionUi(selectedIds: Set<String>) {
+        val count = selectedIds.size
+        tvSelectedCount.text = "$count dipilih"
+        btnDeleteSelected.text = if (count > 0) "HAPUS TERPILIH ($count)" else "HAPUS TERPILIH"
+
+        isUpdatingSelectAllCheckbox = true
+        cbSelectAllHistory.isChecked = currentVisibleRecords.isNotEmpty() &&
+            count == currentVisibleRecords.size
+        isUpdatingSelectAllCheckbox = false
     }
 
     private fun updatePrinterStatusIndicator() {
@@ -176,23 +234,24 @@ class HistoryActivity : AppCompatActivity() {
         }
 
         val sorted = when (currentSortIndex) {
-            0 -> filtered.sortedByDescending { it.timestamp } // Tanggal (Terbaru)
-            1 -> filtered.sortedBy { it.timestamp }           // Tanggal (Terlama)
+            0 -> filtered.sortedByDescending { it.timestamp }
+            1 -> filtered.sortedBy { it.timestamp }
             2 -> filtered.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) {
                 it.buyer.ifBlank { "zzz" }
-            }) // Nama (A - Z)
+            })
             3 -> filtered.sortedWith(compareByDescending(String.CASE_INSENSITIVE_ORDER) {
                 it.buyer
-            }) // Nama (Z - A)
+            })
             4 -> filtered.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) {
                 it.awb
-            }) // No AWB (A - Z)
+            })
             5 -> filtered.sortedWith(compareByDescending(String.CASE_INSENSITIVE_ORDER) {
                 it.awb
-            }) // No AWB (Z - A)
+            })
             else -> filtered
         }
 
+        currentVisibleRecords = sorted
         adapter.submitList(sorted)
         tvHistoryCount.text = "Menampilkan ${sorted.size} dari ${allRecords.size} data"
 
@@ -200,7 +259,7 @@ class HistoryActivity : AppCompatActivity() {
             rvHistory.visibility = View.GONE
             tvEmptyHistory.visibility = View.VISIBLE
             tvEmptyHistory.text = if (allRecords.isEmpty()) {
-                "Belum ada riwayat resi yang dibuat.\nData otomatis tersimpan saat Anda menekan tombol BUAT."
+                "Belum ada riwayat resi yang tercetak.\nData otomatis tersimpan setelah tombol CETAK ditekan dan resi berhasil tercetak."
             } else {
                 "Tidak ditemukan data yang cocok dengan pencarian \"$currentQuery\"."
             }
@@ -269,18 +328,5 @@ class HistoryActivity : AppCompatActivity() {
                 ).show()
             }
         }
-    }
-
-    private fun confirmDeleteSingle(record: HistoryRecord) {
-        AlertDialog.Builder(this)
-            .setTitle("Hapus Riwayat Ini?")
-            .setMessage("Hapus data AWB ${record.awb} dari riwayat?")
-            .setPositiveButton("HAPUS") { _, _ ->
-                HistoryStorage.deleteById(this, record.id)
-                loadRecordsFromStorage()
-                Toast.makeText(this, "Data dihapus dari history.", Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton("Batal", null)
-            .show()
     }
 }

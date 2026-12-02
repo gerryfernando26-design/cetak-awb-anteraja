@@ -11,7 +11,7 @@
         android:orientation="vertical"
         android:padding="18dp">
 
-        <!-- Header Top Row: Logo Anteraja (Kiri) + Tombol HISTORY (Kanan) -->
+        <!-- Header Top Row: Logo FD (Kiri) + Tombol HISTORY (Kanan) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -26,19 +26,12 @@
                 android:orientation="horizontal">
 
                 <ImageView
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:contentDescription="Logo Anteraja"
-                    android:src="@drawable/ic_anteraja_logo" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:text="anteraja"
-                    android:textColor="#000000"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
+                    android:id="@+id/ivFdLogo"
+                    android:layout_width="54dp"
+                    android:layout_height="54dp"
+                    android:contentDescription="Logo FD"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_fd_logo" />
             </LinearLayout>
 
             <!-- Tombol Menu HISTORY -->
@@ -84,7 +77,7 @@
             android:textSize="28sp"
             android:textStyle="bold" />
 
-        <!-- Pilihan Jenis Barcode: Code 128 / ITF -->
+        <!-- Pilihan Jenis Barcode: ITF (Default) / Code 128 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -114,21 +107,22 @@
                 android:orientation="horizontal">
 
                 <RadioButton
-                    android:id="@+id/rbCode128"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:checked="true"
-                    android:text="Code 128"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <RadioButton
                     android:id="@+id/rbItf"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:checked="true"
                     android:text="ITF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <RadioButton
+                    android:id="@+id/rbCode128"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:checked="false"
+                    android:text="Code 128"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </RadioGroup>
@@ -530,7 +524,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:gravity="center"
-            android:text="Versi Aplikasi 5.0 (Build 7)"
+            android:text="Versi Aplikasi 6.0 (Build 8)"
             android:textColor="#777777"
             android:textSize="11sp" />
 
