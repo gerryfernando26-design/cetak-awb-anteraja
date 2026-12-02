@@ -228,6 +228,7 @@ class MainActivity : AppCompatActivity() {
         cbPrePrintedHeader = findViewById(R.id.cbPrePrintedHeader)
         rbEscPos = findViewById(R.id.rbEscPos)
         val tvAppVersion = findViewById<TextView>(R.id.tvAppVersion)
+        val btnCheckUpdate = findViewById<TextView>(R.id.btnCheckUpdate)
 
         tvLabelAwb.paintFlags = tvLabelAwb.paintFlags or Paint.UNDERLINE_TEXT_FLAG
         tvHubungkanPrinter.paintFlags = tvHubungkanPrinter.paintFlags or Paint.UNDERLINE_TEXT_FLAG
@@ -252,6 +253,13 @@ class MainActivity : AppCompatActivity() {
 
         syncPrinterStatusFromHolder()
         updateHistoryButtonCount()
+
+        btnCheckUpdate.setOnClickListener {
+            AppUpdater.checkForUpdates(this, lifecycleScope, manualCheck = true)
+        }
+
+        // Cek pembaruan otomatis secara senyap saat aplikasi dibuka
+        AppUpdater.checkForUpdates(this, lifecycleScope, manualCheck = false)
 
         btnHistory.setOnClickListener {
             PrinterHolder.useEscPosProtocol = rbEscPos.isChecked
@@ -380,6 +388,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         updateHistoryButtonCount()
         syncPrinterStatusFromHolder()
+        AppUpdater.resumePendingInstallIfPermitted(this)
     }
 
     private fun getSelectedBarcodeType(): BarcodeType {
